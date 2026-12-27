@@ -170,9 +170,9 @@ export class CanvasView {
 
   _handleTap(tap) {
     const { hit, px, py } = tap;
-    if (this.armedTool === 'cos') {
+    if (this.armedTool === 'cos' || this.armedTool === 'diag') {
       const [wx, wy] = this.s2w(px, py);
-      return this.onCanvasPlace?.(wx, wy, this.cornerAnchors);
+      return this.onCanvasPlace?.(wx, wy, this.cornerAnchors, this.armedTool);
     }
     if (this.armedTool && ['beam', 'curtain_box', 'socket', 'switch', 'plumbing', 'ac_unit'].includes(this.armedTool)) {
       if (hit && hit.sideId) return this.onDirectAction?.({ ...hit, armedTool: this.armedTool, worldPt: this.s2w(px, py) });

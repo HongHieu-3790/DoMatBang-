@@ -1,4 +1,4 @@
-const CACHE_NAME = 'domatbang-v10.7.1';
+const CACHE_NAME = 'domatbang-v10.8.4';
 const ASSETS = [
   './',
   './index.html',
@@ -36,6 +36,7 @@ const ASSETS = [
   './src/ui/canvas_draw.js',
   './src/ui/canvas_overlays.js',
   './src/ui/canvas_mep.js',
+  './src/ui/canvas_diag.js',
   './src/ui/canvas_view.js',
   './src/ui/rapid_keypad.js',
   './src/ui/mobile_dim_presets.js',

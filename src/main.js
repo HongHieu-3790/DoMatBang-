@@ -39,6 +39,14 @@ const applyDimEdit = (item, val, opts = {}) => {
     compileRoom(room); store.scheduleSave(); canvasView.markDirty();
     return;
   }
+  if (item.special === 'corner_diag') {
+    const cd = (room.corner_diags || []).find((d) => d.id === item.diagId);
+    if (!cd) return;
+    if (!opts.skipUndo) store.pushUndo();
+    cd.diag_mm = (val > 0 && val < 2000) ? Math.round(val) : null;
+    store.scheduleSave(); canvasView.markDirty();
+    return;
+  }
   if (item.special === 'cos_marker') {
     const cm = (room.cos_markers || []).find((m) => m.id === item.markerId);
     if (!cm) return;
@@ -249,6 +257,23 @@ const handleDirectAction = (hit) => {
     };
     return hit.hit ? inlineDim.open(item, hit.hit) : openDimEditor([item], 0);
   }
+  if (hit.kind === 'corner_diag_del') {
+    room.corner_diags = (room.corner_diags || []).filter((d) => d.id !== hit.id);
+    store.pushUndo(); store.scheduleSave(); canvasView.markDirty();
+    return;
+  }
+  if (hit.kind === 'corner_diag' && hit.diag) {
+    const d = hit.diag;
+    const item = {
+      special: 'corner_diag', diagId: d.id, sideName: (d.edges || []).join('-'),
+      field: 'diag_mm', min: 100, max: 1999,
+      value: Number(d.diag_mm) || 0,
+      allowBlankOpen: !d.diag_mm,
+      placeholder: 'Đường chéo (mm)',
+      hlKey: `corner_diag:${d.id}:diag_mm`
+    };
+    return hit.hit ? inlineDim.open(item, hit.hit) : openDimEditor([item], 0);
+  }
   if (hit.kind === 'cos_marker' && hit.marker) {
     const item = { special: 'cos_marker', markerId: hit.marker.id, sideName: hit.marker.label, field: 'cos_mm', min: 1500, max: 6000, value: hit.marker.z_mm, hlKey: `cos_marker:${hit.marker.id}:z_mm` };
     return hit.hit ? inlineDim.open(item, hit.hit) : openDimEditor([item], 0);
@@ -294,14 +319,32 @@ const handleDirectAction = (hit) => {
   if (multiSpec) return mobileSheet.openMulti(multiSpec);
 };
 
-const handleCanvasPlaceCos = (wx, wy, cornerAnchors = []) => {
+const handleCanvasPlaceCos = (wx, wy, cornerAnchors = [], mode = 'cos') => {
   const room = store.activeRoom;
   if (!room) return;
   let snap = null;
-  let minD = 350;
+  let minD = mode === 'diag' ? 900 : 350;
   for (const ca of cornerAnchors) {
     const d = Math.hypot(wx - ca.vertex[0], wy - ca.vertex[1]);
     if (d <= minD) { minD = d; snap = ca; }
+  }
+  if (mode === 'diag') {
+    if (!snap || !Array.isArray(snap.edges) || snap.edges.length < 2) return toast('Chạm gần 1 góc tường để thêm tam giác 1m×1m');
+    room.corner_diags = room.corner_diags || [];
+    const key = snap.edges.slice().sort().join('-');
+    let cd = room.corner_diags.find((d) => (d.edges || []).slice().sort().join('-') === key);
+    if (!cd) {
+      cd = { id: 'DG' + Date.now().toString(36), edges: snap.edges.slice(0, 2), leg_mm: 1000, diag_mm: null };
+      store.pushUndo();
+      room.corner_diags.push(cd);
+      store.scheduleSave(); canvasView.markDirty();
+    }
+    setArmedTool(null);
+    return openDimEditor([{
+      special: 'corner_diag', diagId: cd.id, sideName: key, field: 'diag_mm',
+      min: 100, max: 1999, value: Number(cd.diag_mm) || 0, allowBlankOpen: !cd.diag_mm,
+      placeholder: 'Đường chéo (mm)', hlKey: `corner_diag:${cd.id}:diag_mm`
+    }], 0);
   }
   room.cos_markers = room.cos_markers || [];
   const label = snap ? snap.label : `Cos ${room.cos_markers.length + 1}`;

@@ -41,6 +41,13 @@ export class ExportView {
           </div>
         </div>
         <div class="card">
+          <h3>Plugin SketchUp (Nhập JSON → 3D)</h3>
+          <div style="font-size:12px;color:#94a3b8">Bản v1.0.1 (32 KB) • Kéo thả file .json dựng 3D ngay (góc khuyết vuông, dim mặt tường, Tag chuẩn HH). Cài qua Extensions → Extension Manager.</div>
+          <div class="btn-row">
+            <a class="btn-primary" href="./downloads/HH_FloorPlan_Importer_v1.0.1.rbz" download="HH_FloorPlan_Importer_v1.0.1.rbz" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">Tải Plugin SU (.rbz)</a>
+          </div>
+        </div>
+        <div class="card">
           <h3>Prompt YAML xem 3D AI</h3>
           <div class="field-grid">
             <select id="exCam"><option>Eye-level 1.5m corner view</option><option>Top-down axonometric 45deg</option></select>

@@ -9,6 +9,7 @@ import { computeCurtainCrossDims } from '../logic/curtain_cross_dim.js';
 import { computeWindowStackedTagGeom } from '../logic/overlay_layout.js';
 import { drawBeamStackedTag, drawColumnDimHighlight, drawCurtainCrossDims, drawWindowStackedTag, matchesHighlight } from './canvas_overlays.js';
 import { drawMepWallItems } from './canvas_mep.js';
+import { drawCornerDiags } from './canvas_diag.js';
 import { drawCadDimensionsLayer, drawCosSymbol, drawHatch45, drawTag, longestSolidMidOffset, traceWorldPoly } from './canvas_primitives.js';
 
 export function drawRoomScene(ctx, state) {
@@ -194,6 +195,7 @@ export function drawRoomScene(ctx, state) {
   }
 
   if (!isMep) {
+    hitTargets.push(...drawCornerDiags(ctx, room, topo, w2s, st, activeHighlight, armedTool));
     hitTargets.push(...drawCadDimensionsLayer(ctx, topo, w2s, camScale, { activeModId, errSides, isMobile, hoverId, activeHighlight, pendingDims, confirmedDims: room.confirmed_dims, dimQueue }));
   }
   return { hitTargets, cornerAnchors: topo.cornerAnchors };

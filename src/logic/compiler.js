@@ -116,6 +116,7 @@ export function compileRoom(room) {
     fp.free_walls.push(Object.assign({}, fw));
   }
   fp.curtain_clearances = computeCurtainClearances(room.wall_sides, sideRealLen);
+  fp.corner_diags = Array.isArray(room.corner_diags) ? room.corner_diags.slice() : [];
 
   if (!room.is_open && room.wall_sides.length >= 3) {
     const topo = buildWallRenderTopology(room.wall_sides, room.columns_free);

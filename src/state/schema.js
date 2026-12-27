@@ -118,6 +118,7 @@ export function normalizeRoom(raw, idx = 0) {
     columns_free: Array.isArray(raw?.columns_free) ? raw.columns_free.map((c) => Object.assign({}, c)) : [],
     free_walls: Array.isArray(raw?.free_walls) ? raw.free_walls.map((w) => Object.assign({}, w)) : [],
     cos_markers: Array.isArray(raw?.cos_markers) ? raw.cos_markers.map((c) => Object.assign({}, c)) : [],
+    corner_diags: Array.isArray(raw?.corner_diags) ? raw.corner_diags.map((d) => Object.assign({}, d)) : [],
     floor_plan: raw?.floor_plan ? Object.assign(emptyFloorPlan(), raw.floor_plan) : emptyFloorPlan()
   };
 }
@@ -170,6 +171,7 @@ export function migrateAndValidateDoc(raw) {
       columns_free: raw.columns_free,
       free_walls: raw.free_walls,
       cos_markers: raw.cos_markers,
+      corner_diags: Array.isArray(raw.corner_diags) ? raw.corner_diags : [],
       floor_plan: raw.floor_plan
     }, 0)];
   } else {
