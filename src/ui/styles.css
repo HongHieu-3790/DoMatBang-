@@ -25,8 +25,11 @@ button { cursor: pointer; }
 
 .app-shell { display: flex; flex-direction: column; height: 100dvh; }
 .topbar { height: var(--topbar-h); display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 10px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
-.brand { display: flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
-.brand-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent); }
+.brand { display: flex; align-items: center; gap: 7px; font-weight: 700; white-space: nowrap; min-width: 0; }
+.brand-dot { width: 10px; height: 10px; border-radius: 999px; background: var(--accent); flex-shrink: 0; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.05; min-width: 0; }
+.brand-name { font-size: 13px; font-weight: 800; letter-spacing: -0.01em; color: var(--text-primary); }
+.brand-slogan { font-size: 10px; font-weight: 600; color: var(--accent); letter-spacing: 0.01em; margin-top: 1px; }
 .top-actions { display: flex; align-items: center; gap: 6px; position: relative; }
 .btn-top, .btn-ghost { height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-elevated); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
 .btn-top.active { border-color: var(--accent); color: var(--accent); }

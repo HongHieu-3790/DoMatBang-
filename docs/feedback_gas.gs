@@ -14,7 +14,7 @@ function doPost(e) {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('GopY')
       || SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
     if (sheet.getLastRow() === 0) {
-      sheet.appendRow(['Thoi gian', 'Phien ban', 'Ten / SDT', 'Loai gop y', 'Noi dung', 'Thiet bi', 'Hinh anh']);
+      sheet.appendRow(['Thoi gian', 'Phien ban', 'Ten / SDT', 'Loai gop y', 'Noi dung', 'Thiet bi', 'Hinh anh', 'Tinh trang']);
     }
     var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
     var data = JSON.parse(raw);
@@ -38,7 +38,8 @@ function doPost(e) {
       data.category || 'Khac',
       data.message || '',
       data.userAgent || '',
-      imageUrl
+      imageUrl,
+      'Mới'
     ]);
     return ContentService
       .createTextOutput(JSON.stringify({ ok: true, imageUrl: imageUrl }))
