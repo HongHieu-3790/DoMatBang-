@@ -1,0 +1,14 @@
+# OS & editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.bak
+
+# Logs & temp
+*.log
+npm-debug.log*
+node_modules/
+tmp/
+.env
+.env.*

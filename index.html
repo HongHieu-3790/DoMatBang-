@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#090f1a">
+  <title>ĐoMặtBằng — Đo Mặt Bằng Hiện Trạng & Điện Nước (mm)</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./src/ui/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-dot"></span><span>ĐoMặtBằng</span></div>
+      <div class="top-actions">
+        <button type="button" class="btn-top" id="btnMatrix" title="Mở Ma trận"><span>▦</span><span class="lbl">Ma trận</span></button>
+        <button type="button" class="btn-top" id="btnDock" title="Công cụ"><span>＋</span><span class="lbl">Công cụ</span></button>
+        <button type="button" class="btn-top" id="btnScale" title="Cập nhật tỉ lệ"><span>⚡</span><span class="lbl">Tỉ lệ</span></button>
+        <button type="button" class="btn-top" id="btnQuickSave" title="Lưu ngay trên trình duyệt để mở lại vẽ tiếp" aria-label="Lưu"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span class="lbl">Lưu</span></button>
+        <button type="button" class="btn-top btn-send" id="btnQuickSend" title="Gửi file JSON (Zalo, iMessage, Drive...)" aria-label="Gửi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span class="lbl">Gửi</span></button>
+        <button type="button" class="btn-top" id="btnMore" title="Menu phụ">⋯</button>
+        <div class="more-menu" id="moreMenu">
+          <button type="button" id="actRapidWalk">⌨ Nhập nhanh liên hoàn</button>
+          <button type="button" id="actAddMidCol">■ Thêm cột giữa (MID)</button>
+          <button type="button" id="actReset">↺ Đặt lại mẫu chuẩn</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="room-tabs" id="roomTabs" aria-label="Danh sách phòng"></nav>
+
+    <div class="err-banner" id="errBanner">
+      <span id="errText">Lỗi hình học</span>
+      <button type="button" class="btn-ghost" id="errFixBtn" style="height:24px;padding:0 8px">Khôi phục</button>
+    </div>
+
+    <main class="main-stage">
+      <section class="view active" id="viewDraw">
+        <div class="canvas-wrap">
+          <canvas id="mainCanvas"></canvas>
+          <div class="status-pill" id="statusPill">—</div>
+          <div class="quick-tools" id="quickTools">
+            <button type="button" class="qt-btn" data-arm="cos" title="Thêm mốc cao độ góc (Cos)">Cos</button>
+            <button type="button" class="qt-btn" data-arm="beam" title="Gắn dầm lên tường">Dầm</button>
+            <button type="button" class="qt-btn" data-arm="curtain_box" title="Gắn hốc rèm lên tường">Rèm</button>
+            <button type="button" class="qt-btn qt-done" id="qtDone" hidden>Xong</button>
+          </div>
+          <div class="quick-tools" id="mepQuickTools" hidden>
+            <button type="button" class="qt-btn" data-arm="socket" title="Chọn rồi chạm tường đặt ổ cắm">Ổ cắm</button>
+            <button type="button" class="qt-btn" data-arm="plumbing" title="Chọn rồi chạm tường đặt ống nước">Ống nước</button>
+            <button type="button" class="qt-btn" data-arm="ac_unit" title="Chọn rồi chạm tường đặt điều hòa">Điều hòa</button>
+            <button type="button" class="qt-btn qt-done" id="qtMepDone" hidden>Xong</button>
+          </div>
+          <div class="layer-toggle">
+            <button type="button" class="active" data-layer="arch">Hiện trạng</button>
+            <button type="button" data-layer="mep">Điện nước</button>
+          </div>
+          <div class="dock" id="dock"></div>
+          <div class="rapid-bar" id="rapidBar"></div>
+          <div class="canvas-history" role="group" aria-label="Hoàn tác và làm lại">
+            <button type="button" id="btnUndo" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+            <button type="button" id="actRedo" title="Làm lại (Ctrl+Y)" aria-label="Làm lại"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+          </div>
+          <div class="canvas-zoom">
+            <button type="button" data-czoom="out">−</button>
+            <span id="canvasZoomVal">100%</span>
+            <button type="button" data-czoom="in">+</button>
+            <button type="button" data-czoom="fit">Vừa</button>
+          </div>
+        </div>
+      </section>
+      <section class="view" id="viewExport"></section>
+    </main>
+
+    <footer class="bottom-nav">
+      <button type="button" class="nav-btn active" data-nav="draw">Mặt bằng</button>
+      <button type="button" class="nav-btn" data-nav="matrix">Ma trận</button>
+      <button type="button" class="nav-btn" data-nav="export">Xuất file</button>
+    </footer>
+  </div>
+
+  <div class="modal" id="matrixModal" role="dialog" aria-modal="true" aria-label="Ma trận mặt bằng"></div>
+  <div class="mobile-dim-sheet" id="mobileDimSheet" role="dialog" aria-label="Nhập kích thước"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

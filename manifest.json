@@ -1,0 +1,19 @@
+{
+  "name": "ĐoMặtBằng - Đo & Dựng Mặt Bằng 2D",
+  "short_name": "ĐoMặtBằng",
+  "description": "Ứng dụng đo vẽ mặt bằng nội thất ngoài công trình bằng milimet (mm), chạy offline, xuất file .json gửi Zalo và tạo YAML prompt 3D AI.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#0f766e",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
