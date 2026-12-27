@@ -95,6 +95,7 @@ export function buildMultiEditSpec(room, hit) {
     if (mod.type === 'beam') {
       return {
         kind: 'mod_multi', sideId: side.id, modId: mod.id,
+        initialFocusField: hit.initialFocusField || 'width_mm',
         title: `Cạnh ${side.name} • Dầm trần (mm)`,
         fields: [
           { key: 'width_mm', label: 'Độ rộng (mm)', value: mod.width_mm || 220, min: 50, max: 1200, presetKey: 'beam_w', highlightKey: `beam:${mod.id}:width_mm` },
@@ -106,13 +107,17 @@ export function buildMultiEditSpec(room, hit) {
       const idx = room.wall_sides.findIndex((s) => s.id === side.id);
       const n = room.wall_sides.length;
       const adj = room.wall_sides[(idx + 1) % n];
-      const rem = adj ? Math.max(0, sideRealLen(adj) - (Number(mod.width_mm) || 200)) : 0;
+      const usableSpan = Number.isFinite(Number(hit.curtainSpanMm)) ? Math.max(0, Number(hit.curtainSpanMm)) : (adj ? sideRealLen(adj) : 0);
+      const curW = Math.max(50, Number(mod.width_mm) || 200);
+      const rem = Math.max(0, usableSpan - curW);
       return {
         kind: 'mod_multi', sideId: side.id, modId: mod.id,
+        initialFocusField: hit.initialFocusField || 'width_mm',
         title: `Cạnh ${side.name} • Hốc rèm (mm)`,
-        note: adj ? `Kề ${adj.name}: Còn ${rem} mm (trừ rèm ${mod.width_mm || 200} mm)` : '',
+        note: adj ? `Kề ${adj.name}: Còn ${rem} mm (trừ rèm ${curW} mm)` : '',
         fields: [
-          { key: 'width_mm', label: 'Rộng rèm X', value: mod.width_mm || 200, min: 50, max: 800, presetKey: 'curtain_w', highlightKey: `curtain:${mod.id}:width_mm` },
+          { key: 'width_mm', label: 'Rộng rèm X', value: curW, min: 50, max: Math.max(50, Math.min(800, usableSpan - 50)), presetKey: 'curtain_w', highlightKey: `curtain:${mod.id}:width_mm`, curtainSpanMm: usableSpan },
+          { key: 'net_clear_mm', label: 'Khoảng còn lại', value: rem, min: 50, max: Math.max(50, usableSpan - 50), presetKey: 'width_mm', highlightKey: `curtain:${mod.id}:net_clear_mm`, curtainSpanMm: usableSpan },
           { key: 'depth_mm', label: 'Sâu hốc', value: mod.depth_mm || 150, min: 50, max: 500, presetKey: 'step_d', highlightKey: `curtain:${mod.id}:depth_mm` }
         ]
       };

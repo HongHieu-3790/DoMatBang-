@@ -82,14 +82,81 @@ export function drawWindowStackedTag(ctx, tag, font, activeHighlight, pendingDim
 }
 
 /**
+ * Draws the vertical 2-line stacked beam box (`Dầm` width above `Đáy` bottom height) with independent per-row edit targets.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} cx
+ * @param {number} cy
+ * @param {{ id: string, width_mm: number, bottom_height_mm?: number }} mod
+ * @param {string} sideId
+ * @param {string} sideName
+ * @param {string} font
+ * @param {{ key: string | null, is_invalid: boolean }} activeHighlight
+ * @param {Map<string, any> | null} pendingDims
+ */
+export function drawBeamStackedTag(ctx, cx, cy, mod, sideId, sideName, font, activeHighlight, pendingDims = null) {
+  const kW = `beam:${mod.id}:width_mm`;
+  const kB = `beam:${mod.id}:bottom_height_mm`;
+  const pW = pendingDims?.get?.(kW);
+  const pB = pendingDims?.get?.(kB);
+  const rows = [
+    { key: kW, field: 'width_mm', text: pW ? `Dầm ${pW.value}*` : `Dầm ${mod.width_mm || 220}`, pending: Boolean(pW) },
+    { key: kB, field: 'bottom_height_mm', text: pB ? `Đáy ${pB.value}*` : `Đáy ${mod.bottom_height_mm || 2400}`, pending: Boolean(pB) }
+  ];
+
+  ctx.save();
+  ctx.font = font;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const rowH = 22, gap = 3;
+  const maxW = Math.max(...rows.map((r) => ctx.measureText(r.text).width)) + 16;
+  const totalH = rowH * 2 + gap;
+  const topY = cy - totalH / 2;
+  const hits = [];
+
+  rows.forEach((row, idx) => {
+    const ry = topY + idx * (rowH + gap);
+    const rx = cx - maxW / 2;
+    const isHl = matchesHighlight(activeHighlight, row.key);
+    if (isHl) {
+      const c = drawHighlightColors(activeHighlight.is_invalid);
+      ctx.save();
+      ctx.shadowColor = c.glow; ctx.shadowBlur = 12;
+      ctx.fillStyle = c.bg; ctx.strokeStyle = c.border; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.roundRect(rx, ry, maxW, rowH, 6); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = c.text;
+    } else if (row.pending) {
+      ctx.fillStyle = '#fef3c7'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.roundRect(rx, ry, maxW, rowH, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#b45309';
+    } else {
+      ctx.fillStyle = '#4338ca'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.roundRect(rx, ry, maxW, rowH, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+    }
+    ctx.fillText(row.text, cx, ry + rowH / 2 + 0.5);
+    hits.push({
+      kind: 'overlay', id: `${mod.id}_${row.field}`, sideId, sideName, modId: mod.id, modType: 'beam',
+      initialFocusField: row.field,
+      hit: { cx, cy: ry + rowH / 2, half_w: Math.max(24, maxW / 2 + 2), half_h: Math.max(14, rowH / 2 + 2) },
+      cursor: 'pointer', priority: 3
+    });
+  });
+
+  ctx.restore();
+  return hits;
+}
+
+/**
  * Draws the interior CAD cross-dimension line perpendicular to a curtain wall (#059669).
  * @param {CanvasRenderingContext2D} ctx
  * @param {Array<any>} crossDims
  * @param {(wx: number, wy: number) => [number, number]} w2s
  * @param {string} font
  * @param {{ key: string | null, is_invalid: boolean }} activeHighlight
+ * @param {Map<string, any> | null} pendingDims
  */
-export function drawCurtainCrossDims(ctx, crossDims, w2s, font, activeHighlight) {
+export function drawCurtainCrossDims(ctx, crossDims, w2s, font, activeHighlight, pendingDims = null) {
   const hits = [];
   for (const cd of crossDims || []) {
     const baseCol = cd.is_invalid ? '#dc2626' : '#059669';
@@ -99,6 +166,9 @@ export function drawCurtainCrossDims(ctx, crossDims, w2s, font, activeHighlight)
     const lenPx = Math.hypot(dx, dy) || 1;
     const ux = dx / lenPx, uy = dy / lenPx;
     const nx = -uy, ny = ux;
+    const usableSpan = Math.max(0, cd.room_inner_span_mm - (cd.col_proj_mm || 0));
+    const pWidth = pendingDims?.get?.(`curtain:${cd.curtain_id}:width_mm`);
+    const pNet = pendingDims?.get?.(`curtain:${cd.curtain_id}:net_clear_mm`);
 
     ctx.save();
     ctx.strokeStyle = baseCol;
@@ -116,6 +186,16 @@ export function drawCurtainCrossDims(ctx, crossDims, w2s, font, activeHighlight)
 
     let flip = 0;
     for (const seg of cd.segments) {
+      let label = seg.label;
+      let isPending = false;
+      if (seg.kind === 'curtain_x') {
+        if (pWidth) { label = `${Math.round(Number(pWidth.value))}*`; isPending = true; }
+        else if (pNet) { label = `${Math.max(0, Math.round(usableSpan - Number(pNet.value)))}*`; isPending = true; }
+      } else if (seg.kind === 'net_clear_after_curtain') {
+        if (pNet) { label = `${Math.round(Number(pNet.value))}*`; isPending = true; }
+        else if (pWidth) { label = `${Math.max(0, Math.round(usableSpan - Number(pWidth.value)))}*`; isPending = true; }
+      }
+
       const t0 = seg.start_mm / Math.max(1, cd.room_inner_span_mm);
       const t1 = seg.end_mm / Math.max(1, cd.room_inner_span_mm);
       const p1x = sx1 + dx * t0, p1y = sy1 + dy * t0;
@@ -126,7 +206,7 @@ export function drawCurtainCrossDims(ctx, crossDims, w2s, font, activeHighlight)
       drawTick45(ctx, p2x, p2y, 10, baseCol, 1.8);
 
       ctx.font = font;
-      const tw = ctx.measureText(seg.label).width;
+      const tw = ctx.measureText(label).width;
       const isTight = segPx < tw + 14;
       const yOff = isTight ? (flip++ % 2 === 0 ? -24 : 24) : -14;
       const mx = (p1x + p2x) / 2;
@@ -159,6 +239,15 @@ export function drawCurtainCrossDims(ctx, crossDims, w2s, font, activeHighlight)
         ctx.stroke();
         ctx.restore();
         ctx.fillStyle = c.text;
+      } else if (isPending) {
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(tx - boxW / 2, ty - boxH / 2, boxW, boxH, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#b45309';
       } else {
         ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
         ctx.strokeStyle = baseCol;
@@ -171,13 +260,13 @@ export function drawCurtainCrossDims(ctx, crossDims, w2s, font, activeHighlight)
       }
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(seg.label, tx, ty + 0.5);
+      ctx.fillText(label, tx, ty + 0.5);
 
       if (seg.editable_target) {
         const t = seg.editable_target;
         hits.push(
           t.kind === 'overlay'
-            ? { kind: 'overlay', id: `${seg.id}_HIT`, sideId: t.sideId, modId: t.modId, modType: 'curtain_box', hit: { cx: tx, cy: ty, half_w: Math.max(26, boxW / 2 + 4), half_h: Math.max(26, boxH / 2 + 4) }, cursor: 'pointer', priority: 1 }
+            ? { kind: 'overlay', id: `${seg.id}_HIT`, sideId: t.sideId, modId: t.modId, modType: 'curtain_box', initialFocusField: t.field || 'width_mm', curtainSpanMm: t.spanMm, hit: { cx: tx, cy: ty, half_w: Math.max(26, boxW / 2 + 4), half_h: Math.max(26, boxH / 2 + 4) }, cursor: 'pointer', priority: 1 }
             : { kind: 'column', id: t.id, colKind: t.kind, sideName: t.sideName, hit: { cx: tx, cy: ty, half_w: Math.max(26, boxW / 2 + 4), half_h: Math.max(26, boxH / 2 + 4) }, cursor: 'pointer', priority: 1 }
         );
       }

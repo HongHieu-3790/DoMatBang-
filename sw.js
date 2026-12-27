@@ -1,4 +1,4 @@
-const CACHE_NAME = 'domatbang-v10.4.1';
+const CACHE_NAME = 'domatbang-v10.5.0';
 const ASSETS = [
   './',
   './index.html',

@@ -74,7 +74,12 @@ const applyDimEdit = (item, val, opts = {}) => {
   const mod = side?.modules.find((m) => m.id === item.modId);
   if (!mod) return;
   if (!opts.skipUndo) store.pushUndo();
-  mod[item.field] = item.field === 'depth_mm' ? val : Math.max(50, val);
+  if (item.field === 'net_clear_mm' && mod.type === 'curtain_box') {
+    const span = Number(item.curtainSpanMm) || 0;
+    if (span > 0) mod.width_mm = Math.max(50, Math.min(800, Math.round(span - val)));
+  } else {
+    mod[item.field] = item.field === 'depth_mm' ? val : Math.max(50, val);
+  }
   compileRoom(room); store.scheduleSave(); canvasView.markDirty();
 };
 
@@ -165,6 +170,10 @@ const inlineMep = new InlineMepBar(canvasHost, {
 const inlineDim = new InlineDimInput(canvasHost, {
   onStage: (item, val, hlKey) => {
     const key = hlKey || `${item.special || item.modId || 'k'}:${item.field}`;
+    if (key.startsWith('curtain:')) {
+      if (key.endsWith(':width_mm')) pendingDims.delete(key.replace(':width_mm', ':net_clear_mm'));
+      else if (key.endsWith(':net_clear_mm')) pendingDims.delete(key.replace(':net_clear_mm', ':width_mm'));
+    }
     pendingDims.set(key, { item: { ...item, value: val }, value: val });
     syncPendingBar();
   },
@@ -267,7 +276,7 @@ const handleDirectAction = (hit) => {
       ? { special: 'total_diff', sideId: multiSpec.sideId, field: 'target_total_mm', min: 0, max: 30000, value: f.value, hlKey, ...(isUnm ? { allowBlankOpen: true, placeholder: 'Nhập mm' } : {}) }
       : multiSpec.kind === 'col_free'
         ? { special: 'col_free', colId: multiSpec.colId, field: f.key, min: f.min, max: f.max, value: f.value, hlKey, ...(isUnm ? { allowBlankOpen: true, placeholder: 'Nhập mm' } : {}) }
-        : { sideId: multiSpec.sideId, modId: multiSpec.modId, field: f.key, min: f.min, max: f.max, value: f.value, hlKey, ...(isUnm ? { allowBlankOpen: true, placeholder: 'Nhập mm' } : {}) };
+        : { sideId: multiSpec.sideId, modId: multiSpec.modId, field: f.key, min: f.min, max: f.max, value: f.value, hlKey, ...(f.curtainSpanMm !== undefined ? { curtainSpanMm: f.curtainSpanMm } : {}), ...(isUnm ? { allowBlankOpen: true, placeholder: 'Nhập mm' } : {}) };
     return inlineDim.open(inlineItem, hit.hit);
   }
   if (multiSpec) return mobileSheet.openMulti(multiSpec);

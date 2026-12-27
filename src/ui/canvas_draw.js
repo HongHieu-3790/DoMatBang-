@@ -7,7 +7,7 @@ import { getCadStyle } from '../logic/cad_dim.js';
 import { buildDoorCadPrimitives } from '../logic/door_geom.js';
 import { computeCurtainCrossDims } from '../logic/curtain_cross_dim.js';
 import { computeWindowStackedTagGeom } from '../logic/overlay_layout.js';
-import { drawColumnDimHighlight, drawCurtainCrossDims, drawWindowStackedTag, matchesHighlight } from './canvas_overlays.js';
+import { drawBeamStackedTag, drawColumnDimHighlight, drawCurtainCrossDims, drawWindowStackedTag, matchesHighlight } from './canvas_overlays.js';
 import { drawMepWallItems } from './canvas_mep.js';
 import { drawCadDimensionsLayer, drawCosSymbol, drawHatch45, drawTag, longestSolidMidOffset, traceWorldPoly } from './canvas_primitives.js';
 
@@ -102,11 +102,9 @@ export function drawRoomScene(ctx, state) {
         ctx.fillStyle = 'rgba(79, 70, 229, 0.14)'; ctx.strokeStyle = '#4338ca'; ctx.lineWidth = 1.6; ctx.setLineDash([8, 4]);
         ctx.beginPath(); ctx.moveTo(a1, a2); ctx.lineTo(b1, b2); ctx.lineTo(b1 + inNx * bw, b2 + inNy * bw); ctx.lineTo(a1 + inNx * bw, a2 + inNy * bw); ctx.closePath();
         ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
-        const offExtra = hasCurtain ? 32 : 16;
+        const offExtra = hasCurtain ? 42 : 28;
         const [lx, ly] = w2s((seg.sx + seg.ex) / 2, (seg.sy + seg.ey) / 2);
-        const hlB = (matchesHighlight(activeHighlight, `beam:${m.id}:width_mm`) || matchesHighlight(activeHighlight, `beam:${m.id}:bottom_height_mm`)) ? activeHighlight : null;
-        const hit = drawTag(ctx, lx + inNx * (bw + offExtra), ly + inNy * (bw + offExtra), `Dầm ${m.width_mm} • Đáy ${m.bottom_height_mm || 2400}`, st.openingFont, '#f8fafc', '#4338ca', '#ffffff', hlB);
-        hitTargets.push({ kind: 'overlay', id: m.id, sideId: side.id, sideName: side.name, modId: m.id, modType: m.type, hit, cursor: 'pointer', priority: 3 });
+        hitTargets.push(...drawBeamStackedTag(ctx, lx + inNx * (bw + offExtra), ly + inNy * (bw + offExtra), m, side.id, side.name, st.openingFont, activeHighlight, pendingDims));
       }
     }
     if (isMep) hitTargets.push(...drawMepWallItems(ctx, side, seg, w2s, inNx, inNy, st.openingFont, activeHighlight));
@@ -136,7 +134,9 @@ export function drawRoomScene(ctx, state) {
         }
         ctx.setLineDash([]);
         const isHlDoorC = matchesHighlight(activeHighlight, `door:${m.id}:c1_mm`) ? activeHighlight : null;
-        const hit = drawTag(ctx, mx + inNx * 24, my + inNy * 24, `C:${m.c1_mm || 2200}`, st.openingFont, '#92400e', 'rgba(254,243,199,0.95)', '#d97706', isHlDoorC);
+        const pendingDoorC = pendingDims?.get?.(`door:${m.id}:c1_mm`);
+        const doorCLabel = pendingDoorC ? `C:${pendingDoorC.value}*` : `C:${m.c1_mm || 2200}`;
+        const hit = drawTag(ctx, mx + inNx * 24, my + inNy * 24, doorCLabel, st.openingFont, pendingDoorC ? '#b45309' : '#92400e', pendingDoorC ? '#fef3c7' : 'rgba(254,243,199,0.95)', '#d97706', isHlDoorC);
         hitTargets.push({ kind: 'door', id: m.id, sideId: side.id, sideName: side.name, modId: m.id, initialFocusField: 'c1_mm', hit, cursor: 'pointer', priority: 4 });
       } else if (m.type === 'window') {
         ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = Math.max(4, side.thickness_mm * camScale);
@@ -156,7 +156,7 @@ export function drawRoomScene(ctx, state) {
   }
 
   const crossDims = computeCurtainCrossDims(room, topo);
-  if (!isMep && crossDims.length > 0) hitTargets.push(...drawCurtainCrossDims(ctx, crossDims, w2s, st.crossDimFont, activeHighlight));
+  if (!isMep && crossDims.length > 0) hitTargets.push(...drawCurtainCrossDims(ctx, crossDims, w2s, st.crossDimFont, activeHighlight, pendingDims));
 
   const [rcx, rcy] = findSafeInteriorPoint(topo.poly);
   const [rscx, rscy] = w2s(rcx, rcy);

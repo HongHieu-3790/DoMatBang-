@@ -78,6 +78,7 @@ export function computeCurtainCrossDims(room, topo) {
       });
       cursor += colW;
     }
+    const usableSpan = Math.max(0, spanMm - colW);
     segments.push({
       id: `${cb.id}_NET`,
       kind: 'net_clear_after_curtain',
@@ -85,9 +86,9 @@ export function computeCurtainCrossDims(room, topo) {
       end_mm: cursor + netClear,
       len_mm: netClear,
       label: `${netClear}`,
-      formula_hint: `${spanMm - colW} - ${xMm}`,
-      highlight_key: `curtain:${cb.id}:width_mm`,
-      editable_target: { kind: 'overlay', sideId: side.id, modId: cb.id }
+      formula_hint: `${usableSpan} - ${xMm}`,
+      highlight_key: `curtain:${cb.id}:net_clear_mm`,
+      editable_target: { kind: 'overlay', sideId: side.id, modId: cb.id, field: 'net_clear_mm', spanMm: usableSpan }
     });
     cursor += netClear;
     segments.push({
@@ -99,7 +100,7 @@ export function computeCurtainCrossDims(room, topo) {
       label: `${xMm}`,
       formula_hint: '',
       highlight_key: `curtain:${cb.id}:width_mm`,
-      editable_target: { kind: 'overlay', sideId: side.id, modId: cb.id }
+      editable_target: { kind: 'overlay', sideId: side.id, modId: cb.id, field: 'width_mm', spanMm: usableSpan }
     });
 
     // Line coordinates ordered from opposite face (start=0) -> curtain wall face (end=spanMm)
