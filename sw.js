@@ -1,4 +1,4 @@
-const CACHE_NAME = 'domatbang-v10.8.4';
+const CACHE_NAME = 'domatbang-v10.9.0';
 const ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const ASSETS = [
   './src/data/open_shells.js',
   './src/data/townhouse_stair.js',
   './src/data/catalog.js',
+  './src/data/feedback_config.js',
   './src/logic/geometry.js',
   './src/logic/wall_nodes.js',
   './src/logic/wall_column_topo.js',
