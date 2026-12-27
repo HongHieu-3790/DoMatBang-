@@ -14,20 +14,34 @@ function doPost(e) {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('GopY')
       || SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
     if (sheet.getLastRow() === 0) {
-      sheet.appendRow(['Thoi gian', 'Phien ban', 'Ten / SDT', 'Loai gop y', 'Noi dung', 'Thiet bi']);
+      sheet.appendRow(['Thoi gian', 'Phien ban', 'Ten / SDT', 'Loai gop y', 'Noi dung', 'Thiet bi', 'Hinh anh']);
     }
     var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
     var data = JSON.parse(raw);
+    var imageUrl = '';
+    if (data.imageData) {
+      var folderName = 'DoMatBang_GopY_Images';
+      var folders = DriveApp.getFoldersByName(folderName);
+      var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+      var mime = data.imageMime || 'image/jpeg';
+      var ext = mime.indexOf('png') >= 0 ? 'png' : 'jpg';
+      var fileName = 'gopy_' + Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyyMMdd_HHmmss') + '.' + ext;
+      var blob = Utilities.newBlob(Utilities.base64Decode(data.imageData), mime, data.imageName || fileName);
+      var file = folder.createFile(blob);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      imageUrl = file.getUrl();
+    }
     sheet.appendRow([
       new Date(),
       data.version || '',
       data.name || '',
       data.category || 'Khac',
       data.message || '',
-      data.userAgent || ''
+      data.userAgent || '',
+      imageUrl
     ]);
     return ContentService
-      .createTextOutput(JSON.stringify({ ok: true }))
+      .createTextOutput(JSON.stringify({ ok: true, imageUrl: imageUrl }))
       .setMimeType(ContentService.MimeType.JSON);
   } catch (err) {
     return ContentService

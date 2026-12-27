@@ -7,6 +7,30 @@ function safeFileName(name) {
   return (String(name || 'mat-bang').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mat-bang') + '.json';
 }
 
+function compressImageToBase64(file, maxSide = 1280, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Không đọc được ảnh'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('File ảnh không hợp lệ'));
+      img.onload = () => {
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        resolve({ base64: dataUrl.split(',')[1] || '', mime: 'image/jpeg', name: (file.name || 'anh.jpg').replace(/\.[^.]+$/, '') + '.jpg', kb: Math.round((dataUrl.length * 0.75) / 1024) });
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export class ExportView {
   /** @param {HTMLElement} root @param {{ store: any, onToast: (msg: string, err?: boolean) => void, onImported: () => void }} opts */
   constructor(root, opts) {
@@ -71,6 +95,12 @@ export class ExportView {
             </select>
           </div>
           <textarea id="fbMsg" rows="3" placeholder="Nhập ý kiến, lỗi gặp phải hoặc tính năng bạn muốn bổ sung..."></textarea>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <input type="file" id="fbImage" accept="image/*" style="display:none">
+            <button type="button" class="btn-ghost" id="fbPickImgBtn">Đính kèm ảnh</button>
+            <span id="fbImgInfo" style="font-size:12px;color:#94a3b8"></span>
+            <button type="button" class="btn-ghost" id="fbClearImgBtn" style="display:none;padding:4px 8px;color:#f87171;">×</button>
+          </div>
           <div class="btn-row">
             <button type="button" class="btn-primary" id="fbSendBtn">Gửi góp ý</button>
           </div>
@@ -157,6 +187,20 @@ export class ExportView {
       try { await navigator.clipboard.writeText(ta.value); } catch (_) { ta.select(); document.execCommand('copy'); }
       this.onToast('Đã copy YAML xem 3D AI');
     });
+    this.root.querySelector('#fbPickImgBtn').addEventListener('click', () => this.root.querySelector('#fbImage').click());
+    this.root.querySelector('#fbImage').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      const info = this.root.querySelector('#fbImgInfo');
+      const clr = this.root.querySelector('#fbClearImgBtn');
+      if (!f) { info.textContent = ''; clr.style.display = 'none'; return; }
+      info.textContent = `${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
+      clr.style.display = 'inline-flex';
+    });
+    this.root.querySelector('#fbClearImgBtn').addEventListener('click', () => {
+      this.root.querySelector('#fbImage').value = '';
+      this.root.querySelector('#fbImgInfo').textContent = '';
+      this.root.querySelector('#fbClearImgBtn').style.display = 'none';
+    });
     this.root.querySelector('#fbSendBtn').addEventListener('click', () => this._submitFeedback());
   }
 
@@ -165,16 +209,26 @@ export class ExportView {
     const category = this.root.querySelector('#fbCat').value;
     const msgEl = this.root.querySelector('#fbMsg');
     const message = msgEl.value.trim();
+    const imgInput = this.root.querySelector('#fbImage');
+    const imgFile = imgInput.files?.[0] || null;
     const statusEl = this.root.querySelector('#fbStatus');
     const btn = this.root.querySelector('#fbSendBtn');
-    if (!message) {
-      statusEl.textContent = 'Vui lòng nhập nội dung góp ý.';
+    if (!message && !imgFile) {
+      statusEl.textContent = 'Vui lòng nhập nội dung góp ý hoặc đính kèm ảnh.';
       return this.onToast('Vui lòng nhập nội dung góp ý', true);
     }
     const payload = { version: APP_VERSION, name, category, message, userAgent: navigator.userAgent, ts: new Date().toISOString() };
     btn.disabled = true;
     try {
+      if (imgFile) {
+        statusEl.textContent = 'Đang nén ảnh...';
+        const img = await compressImageToBase64(imgFile);
+        payload.imageData = img.base64;
+        payload.imageMime = img.mime;
+        payload.imageName = img.name;
+      }
       if (FEEDBACK_WEBHOOK_URL) {
+        statusEl.textContent = 'Đang gửi góp ý...';
         await fetch(FEEDBACK_WEBHOOK_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
         statusEl.textContent = 'Đã gửi góp ý lên hệ thống. Cảm ơn bạn!';
         this.onToast('Đã gửi góp ý thành công');
@@ -187,6 +241,9 @@ export class ExportView {
         this.onToast('Đã lưu góp ý');
       }
       msgEl.value = '';
+      imgInput.value = '';
+      this.root.querySelector('#fbImgInfo').textContent = '';
+      this.root.querySelector('#fbClearImgBtn').style.display = 'none';
     } catch (err) {
       statusEl.textContent = 'Gửi thất bại, vui lòng thử lại sau.';
       this.onToast('Không gửi được góp ý', true);
