@@ -25,6 +25,16 @@ export function bindAppControls(ctx) {
 
   document.getElementById('btnMatrix').addEventListener('click', () => matrixView.open());
   document.getElementById('btnGuide')?.addEventListener('click', () => openGuideModal());
+  document.getElementById('btnFeedback')?.addEventListener('click', () => {
+    switchView('export');
+    setTimeout(() => {
+      const msgEl = document.getElementById('fbMsg');
+      if (msgEl) {
+        msgEl.closest('.card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        msgEl.focus();
+      }
+    }, 60);
+  });
   document.getElementById('btnDock').addEventListener('click', () => dockEl.classList.toggle('open'));
   document.getElementById('btnScale').addEventListener('click', () => { canvasView.fitView(); toast('Đã cập nhật tỉ lệ vừa khung'); });
   document.getElementById('btnQuickSave').addEventListener('click', () => {

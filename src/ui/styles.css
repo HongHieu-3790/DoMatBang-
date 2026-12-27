@@ -39,6 +39,8 @@ button { cursor: pointer; }
 .btn-top.btn-rbz:hover { background: rgba(16,185,129,.28); }
 .btn-top.btn-guide { border-color: #38bdf8; background: rgba(56,189,248,.14); color: #bae6fd; }
 .btn-top.btn-guide:hover { background: rgba(56,189,248,.24); }
+.btn-top.btn-fb { border-color: #f59e0b; background: rgba(245,158,11,.14); color: #fde68a; }
+.btn-top.btn-fb:hover { background: rgba(245,158,11,.24); }
 .btn-primary { height: 36px; padding: 0 14px; border: none; border-radius: 8px; background: var(--accent); color: #042f2e; font-weight: 700; }
 .more-menu { position: absolute; top: 38px; right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 6px; display: none; flex-direction: column; gap: 4px; min-width: 160px; z-index: 60; box-shadow: 0 10px 24px rgba(0,0,0,.4); }
 .more-menu.open { display: flex; }
