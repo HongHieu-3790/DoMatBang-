@@ -3,10 +3,11 @@
  * Stages typed values without distorting the polygon until the user clicks "Cập nhật tỷ lệ".
  */
 export class InlineDimInput {
-  /** @param {HTMLElement} host @param {{ onStage: (item: any, val: number, hlKey: string | null) => void, onHighlight?: (hl: { key: string | null, is_invalid: boolean } | null) => void }} opts */
+  /** @param {HTMLElement} host @param {{ onStage: (item: any, val: number, hlKey: string | null) => void, onSwing?: (item: any, mode: string) => void, onHighlight?: (hl: { key: string | null, is_invalid: boolean } | null) => void }} opts */
   constructor(host, opts) {
     this.host = host;
     this.onStage = opts.onStage;
+    this.onSwing = opts.onSwing;
     this.onHighlight = opts.onHighlight;
     this.item = null;
     this.hlKey = null;
@@ -21,6 +22,12 @@ export class InlineDimInput {
     el.setAttribute('aria-label', 'Nhập kích thước trực tiếp');
     this.el = el;
     this.host.appendChild(el);
+
+    const swingBar = document.createElement('div');
+    swingBar.className = 'inline-swing-bar';
+    swingBar.hidden = true;
+    this.swingBar = swingBar;
+    this.host.appendChild(swingBar);
     this._bind();
   }
 
@@ -47,6 +54,21 @@ export class InlineDimInput {
     this.el.classList.remove('has-err');
     this.el.hidden = false;
 
+    if (item.swingControl) {
+      const sc = item.swingControl;
+      this.swingBar.innerHTML = sc.options.map((o) =>
+        `<button type="button" class="isb-btn${o.value === sc.value ? ' active' : ''}" data-swing="${o.value}">${o.label}</button>`
+      ).join('');
+      const barW = 248, barH = 42;
+      const bLeft = Math.max(6, Math.min(hostW - barW - 6, box.cx - barW / 2));
+      const bTop = top + h + 6 + barH <= hostH - 6 ? top + h + 6 : Math.max(6, top - barH - 6);
+      this.swingBar.style.left = `${Math.round(bLeft)}px`;
+      this.swingBar.style.top = `${Math.round(bTop)}px`;
+      this.swingBar.hidden = false;
+    } else {
+      this.swingBar.hidden = true;
+    }
+
     const hlKey = item.hlKey || (item.modId ? `${item.type || 'wall'}:${item.modId}:${item.field}` : null);
     this.hlKey = hlKey;
     this.onHighlight?.({ key: hlKey, is_invalid: false });
@@ -64,6 +86,7 @@ export class InlineDimInput {
     this.item = null;
     this.el.hidden = true;
     this.el.classList.remove('has-err');
+    this.swingBar.hidden = true;
     this.onHighlight?.(null);
   }
 
@@ -99,6 +122,16 @@ export class InlineDimInput {
 
   _bind() {
     this.el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.swingBar.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      const btn = e.target.closest('.isb-btn');
+      if (!btn || !this.item) return;
+      e.preventDefault();
+      const mode = btn.dataset.swing;
+      this.swingBar.querySelectorAll('.isb-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      if (this.item.swingControl) this.item.swingControl.value = mode;
+      this.onSwing?.(this.item, mode);
+    });
     this.el.addEventListener('input', () => this._validateOnly());
     this.el.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); this._commitAndClose(); }

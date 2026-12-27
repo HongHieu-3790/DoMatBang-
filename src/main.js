@@ -168,6 +168,18 @@ const inlineMep = new InlineMepBar(canvasHost, {
   onHighlight: (hl) => canvasView.setActiveHighlight(hl)
 });
 const inlineDim = new InlineDimInput(canvasHost, {
+  onSwing: (item, mode) => {
+    const room = store.activeRoom;
+    const side = room?.wall_sides.find((s) => s.id === item.sideId);
+    const mod = side?.modules.find((m) => m.id === item.modId);
+    if (!mod || mod.type !== 'door') return;
+    store.pushUndo();
+    mod.swing_mode = mode;
+    store.scheduleSave();
+    canvasView.markDirty();
+    const lbl = mode === 'right' ? 'Cửa mở phải' : (mode === 'double' ? 'Cửa đôi' : 'Cửa mở trái');
+    toast(lbl);
+  },
   onStage: (item, val, hlKey) => {
     const key = hlKey || `${item.special || item.modId || 'k'}:${item.field}`;
     if (key.startsWith('curtain:')) {
@@ -276,7 +288,7 @@ const handleDirectAction = (hit) => {
       ? { special: 'total_diff', sideId: multiSpec.sideId, field: 'target_total_mm', min: 0, max: 30000, value: f.value, hlKey, ...(isUnm ? { allowBlankOpen: true, placeholder: 'Nhập mm' } : {}) }
       : multiSpec.kind === 'col_free'
         ? { special: 'col_free', colId: multiSpec.colId, field: f.key, min: f.min, max: f.max, value: f.value, hlKey, ...(isUnm ? { allowBlankOpen: true, placeholder: 'Nhập mm' } : {}) }
-        : { sideId: multiSpec.sideId, modId: multiSpec.modId, field: f.key, min: f.min, max: f.max, value: f.value, hlKey, ...(f.curtainSpanMm !== undefined ? { curtainSpanMm: f.curtainSpanMm } : {}), ...(isUnm ? { allowBlankOpen: true, placeholder: 'Nhập mm' } : {}) };
+        : { sideId: multiSpec.sideId, modId: multiSpec.modId, field: f.key, min: f.min, max: f.max, value: f.value, hlKey, ...(f.curtainSpanMm !== undefined ? { curtainSpanMm: f.curtainSpanMm } : {}), ...(multiSpec.swingControl ? { swingControl: multiSpec.swingControl } : {}), ...(isUnm ? { allowBlankOpen: true, placeholder: 'Nhập mm' } : {}) };
     return inlineDim.open(inlineItem, hit.hit);
   }
   if (multiSpec) return mobileSheet.openMulti(multiSpec);

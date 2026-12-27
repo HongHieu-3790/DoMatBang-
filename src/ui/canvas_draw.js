@@ -138,6 +138,7 @@ export function drawRoomScene(ctx, state) {
         const doorCLabel = pendingDoorC ? `C:${pendingDoorC.value}*` : `C:${m.c1_mm || 2200}`;
         const hit = drawTag(ctx, mx + inNx * 24, my + inNy * 24, doorCLabel, st.openingFont, pendingDoorC ? '#b45309' : '#92400e', pendingDoorC ? '#fef3c7' : 'rgba(254,243,199,0.95)', '#d97706', isHlDoorC);
         hitTargets.push({ kind: 'door', id: m.id, sideId: side.id, sideName: side.name, modId: m.id, initialFocusField: 'c1_mm', hit, cursor: 'pointer', priority: 4 });
+        hitTargets.push({ kind: 'door', id: `${m.id}_leaf`, sideId: side.id, sideName: side.name, modId: m.id, initialFocusField: 'c1_mm', hit: { cx: mx, cy: my, half_w: Math.max(24, Math.abs(b1 - a1) / 2), half_h: Math.max(24, Math.abs(b2 - a2) / 2) }, cursor: 'pointer', priority: 5 });
       } else if (m.type === 'window') {
         ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = Math.max(4, side.thickness_mm * camScale);
         ctx.beginPath(); ctx.moveTo(a1, a2); ctx.lineTo(b1, b2); ctx.stroke();

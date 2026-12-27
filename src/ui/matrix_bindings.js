@@ -88,11 +88,17 @@ export function bindMatrixEvents(v) {
 
   v.svg.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.mx-node-del, .mx-node-g, .mx-edge-node-btn, .mx-wall-pill')) return;
-    v.svg.setPointerCapture(e.pointerId);
+    try { v.svg.setPointerCapture(e.pointerId); } catch (_) {}
     v.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (v.pointers.size === 2) {
-      const pts = [...v.pointers.values()];
-      v.pinchCtx = { dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1, zoom: v.zoom };
+    if (v.pointers.size >= 2) {
+      const [p0, p1] = [...v.pointers.values()];
+      const rect = v.svg.getBoundingClientRect();
+      const fx0 = ((p0.x + p1.x) / 2 - rect.left) / Math.max(1, rect.width);
+      const fy0 = ((p0.y + p1.y) / 2 - rect.top) / Math.max(1, rect.height);
+      const vw0 = v.baseBox.w / v.zoom, vh0 = v.baseBox.h / v.zoom;
+      const sx = v.baseBox.x + (v.baseBox.w - vw0) / 2 + v.pan.x + fx0 * vw0;
+      const sy = v.baseBox.y + (v.baseBox.h - vh0) / 2 + v.pan.y + fy0 * vh0;
+      v.pinchCtx = { dist: Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1, zoom: v.zoom, sx, sy };
       v.dragCtx = null; return;
     }
     const edge = e.target.closest('.mx-edge-hit, .mx-edge');
@@ -110,13 +116,19 @@ export function bindMatrixEvents(v) {
   v.svg.addEventListener('pointermove', (e) => {
     if (!v.pointers.has(e.pointerId)) return;
     v.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (v.pinchCtx && v.pointers.size === 2) {
-      const pts = [...v.pointers.values()];
-      v.zoom = Math.max(0.6, Math.min(4, v.pinchCtx.zoom * ((Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1) / v.pinchCtx.dist)));
+    const rect = v.svg.getBoundingClientRect();
+    if (v.pinchCtx && v.pointers.size >= 2) {
+      const [p0, p1] = [...v.pointers.values()];
+      const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
+      v.zoom = Math.max(0.6, Math.min(4, v.pinchCtx.zoom * (dist / v.pinchCtx.dist)));
+      const fx = ((p0.x + p1.x) / 2 - rect.left) / Math.max(1, rect.width);
+      const fy = ((p0.y + p1.y) / 2 - rect.top) / Math.max(1, rect.height);
+      const vw = v.baseBox.w / v.zoom, vh = v.baseBox.h / v.zoom;
+      v.pan.x = v.pinchCtx.sx - fx * vw - v.baseBox.x - (v.baseBox.w - vw) / 2;
+      v.pan.y = v.pinchCtx.sy - fy * vh - v.baseBox.y - (v.baseBox.h - vh) / 2;
       v._applyViewBox(); v.root.querySelector('#mxZoomVal').textContent = `${Math.round(v.zoom * 100)}%`; return;
     }
     if (!v.dragCtx) return;
-    const rect = v.svg.getBoundingClientRect();
     if (v.dragCtx.mode === 'pan') {
       const pxToVb = (v.baseBox.w / v.zoom) / Math.max(1, rect.width);
       v.pan.x = v.dragCtx.origPan.x - (e.clientX - v.dragCtx.startX) * pxToVb;
@@ -130,7 +142,18 @@ export function bindMatrixEvents(v) {
     v.sides = dragSideWithClosure(v.dragCtx.origSides, v.dragCtx.idx, (pxDelta * vbScale) / (v.renderMetrics?.sc || 0.1), isOpenShell(v.shell));
     v.renderSvg(); v._syncInspector();
   });
-  const endPtr = (e) => { v.pointers.delete(e.pointerId); if (v.pointers.size < 2) v.pinchCtx = null; if (v.pointers.size === 0) v.dragCtx = null; };
+  const endPtr = (e) => {
+    v.pointers.delete(e.pointerId);
+    if (v.pinchCtx && v.pointers.size < 2) {
+      v.pinchCtx = null;
+      if (v.pointers.size === 1) {
+        const [rem] = v.pointers.values();
+        v.dragCtx = { mode: 'pan', startX: rem.x, startY: rem.y, origPan: { ...v.pan } };
+      } else v.dragCtx = null;
+    }
+    if (v.pointers.size === 0) v.dragCtx = null;
+  };
   v.svg.addEventListener('pointerup', endPtr);
   v.svg.addEventListener('pointercancel', endPtr);
+  v.svg.addEventListener('lostpointercapture', endPtr);
 }

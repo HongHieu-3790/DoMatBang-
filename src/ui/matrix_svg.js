@@ -2,6 +2,7 @@ import { DEFAULT_WALL_THICK_MM } from '../state/schema.js';
 import { computePolyFromSides, polygonBounds, transformSides } from '../logic/geometry.js';
 import { resolveLabelBoxes } from '../logic/label_layout.js';
 import { buildCustomDrawHtml } from './matrix_custom_draw.js';
+import { buildStairPlanHtml } from './matrix_stair_plan.js';
 import {
   buildInteractiveNodes,
   computeCornerColumnCenter,
@@ -37,11 +38,13 @@ export function buildMatrixShellHtml({ d4, minWallMm, maxWallMm, minStepMm, maxS
             <div class="mx-mode-tabs" role="tablist" aria-label="Chế độ Ma trận">
               <button type="button" class="mx-mtab active" data-mxmode="preset" role="tab" aria-selected="true">Mẫu sẵn</button>
               <button type="button" class="mx-mtab" data-mxmode="custom" role="tab" aria-selected="false">Vẽ tùy chỉnh</button>
+              <button type="button" class="mx-mtab" data-mxmode="stair" role="tab" aria-selected="false">Nhà phố</button>
             </div>
           </div>
           <button type="button" class="btn-ghost" data-act="close">Đóng</button>
         </div>
         ${buildCustomDrawHtml()}
+        ${buildStairPlanHtml()}
         <div class="mx-gallery" id="mxGallery" aria-label="9 mẫu hình phòng"></div>
         <div class="mx-stage" id="mxStage">
           <svg id="mxSvg" class="mx-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>

@@ -56,7 +56,7 @@ export function compileRoom(room) {
       id: s.id, name: s.name, dir: s.dir, angle_deg: s.angle_deg,
       x1: Math.round(sx), y1: Math.round(sy), x2: Math.round(ex), y2: Math.round(ey),
       length_mm: len, base_wall_thickness_mm: baseThick, step_depth_mm: maxStep,
-      effective_wall_thickness_mm: effThick, thickness_mm: effThick, cos_mm: s.cos_mm
+      effective_wall_thickness_mm: effThick, thickness_mm: effThick, cos_mm: s.cos_mm, cos_hidden: Boolean(s.cos_hidden)
     });
 
     let cursor = 0;

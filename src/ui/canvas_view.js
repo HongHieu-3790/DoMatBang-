@@ -31,6 +31,7 @@ export class CanvasView {
     this.pointers = new Map();
     this.pinchCtx = null;
     this.panCtx = null;
+    this.tapCtx = null;
     this.cosDragCtx = null;
     this.viewFit = { sc: 0.1, ox: 40, oy: 40 };
 
@@ -165,7 +166,21 @@ export class CanvasView {
     this.onStatus({ area: res.area_m2, closedErr: res.closedErrorMm, errors: errs, zoom: this.zoom, frameMs: this.lastFrameMs });
   }
 
-  zoomBy(factor) { this.zoom = Math.max(0.4, Math.min(4, this.zoom * factor)); this.markDirty(); }
+  zoomBy(factor) { this.zoom = Math.max(0.35, Math.min(5, this.zoom * factor)); this.markDirty(); }
+
+  _handleTap(tap) {
+    const { hit, px, py } = tap;
+    if (this.armedTool === 'cos') {
+      const [wx, wy] = this.s2w(px, py);
+      return this.onCanvasPlace?.(wx, wy, this.cornerAnchors);
+    }
+    if (this.armedTool && ['beam', 'curtain_box', 'socket', 'switch', 'plumbing', 'ac_unit'].includes(this.armedTool)) {
+      if (hit && hit.sideId) return this.onDirectAction?.({ ...hit, armedTool: this.armedTool, worldPt: this.s2w(px, py) });
+    }
+    if (!hit) return;
+    if (hit.kind === 'dim') return this.onOpenDimQueue(this.buildDimQueue(this.store.activeRoom), hit.qIdx, hit);
+    return this.onDirectAction?.(hit);
+  }
 
   _bindEvents() {
     window.addEventListener('resize', () => this.resize());
@@ -174,33 +189,27 @@ export class CanvasView {
     this.canvas.addEventListener('pointerdown', (e) => {
       const rect = this.canvas.getBoundingClientRect();
       const px = e.clientX - rect.left, py = e.clientY - rect.top;
-      this.canvas.setPointerCapture(e.pointerId);
+      try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {}
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (this.pointers.size === 2) {
-        const pts = [...this.pointers.values()];
-        this.pinchCtx = { dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1, zoom: this.zoom };
-        this.panCtx = null; this.cosDragCtx = null; return;
-      }
-      if (this.armedTool === 'cos') {
-        const [wx, wy] = this.s2w(px, py);
-        return this.onCanvasPlace?.(wx, wy, this.cornerAnchors);
+      if (this.pointers.size >= 2) {
+        const [p0, p1] = [...this.pointers.values()];
+        const mx = (p0.x + p1.x) / 2 - rect.left, my = (p0.y + p1.y) / 2 - rect.top;
+        const w = this.cssW || 800, h = this.cssH || 500;
+        this.pinchCtx = {
+          dist: Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1,
+          zoom: this.zoom,
+          u0: (mx - w / 2 - this.pan.x) / this.zoom,
+          v0: (my - h / 2 - this.pan.y) / this.zoom
+        };
+        this.panCtx = null; this.cosDragCtx = null; this.tapCtx = null; return;
       }
       const hit = this._hitTest(px, py);
-      if (this.armedTool === 'beam' || this.armedTool === 'curtain_box' || this.armedTool === 'socket' || this.armedTool === 'switch' || this.armedTool === 'plumbing' || this.armedTool === 'ac_unit') {
-        if (hit && hit.sideId) return this.onDirectAction?.({ ...hit, armedTool: this.armedTool, worldPt: this.s2w(px, py) });
+      if (!this.armedTool && hit && hit.kind === 'cos_marker') {
+        this.cosDragCtx = { id: hit.id, startX: e.clientX, startY: e.clientY, moved: false, marker: hit.marker };
+        this.tapCtx = null; this.panCtx = null; return;
       }
-      if (hit) {
-        if (hit.kind === 'cos_marker') {
-          this.cosDragCtx = { id: hit.id, startX: e.clientX, startY: e.clientY, moved: false, marker: hit.marker };
-          return;
-        }
-        if (hit.kind === 'dim') {
-          e.preventDefault();
-          return this.onOpenDimQueue(this.buildDimQueue(this.store.activeRoom), hit.qIdx, hit);
-        }
-        return this.onDirectAction?.(hit);
-      }
-      this.panCtx = { x: e.clientX, y: e.clientY, origPan: { ...this.pan } };
+      this.panCtx = { x: e.clientX, y: e.clientY, origPan: { ...this.pan }, dragging: false };
+      this.tapCtx = { hit, px, py, moved: false, pointerId: e.pointerId };
     });
 
     this.canvas.addEventListener('pointermove', (e) => {
@@ -214,9 +223,14 @@ export class CanvasView {
         return;
       }
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (this.pinchCtx && this.pointers.size === 2) {
-        const pts = [...this.pointers.values()];
-        this.zoom = Math.max(0.4, Math.min(4, this.pinchCtx.zoom * ((Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1) / this.pinchCtx.dist)));
+      if (this.pinchCtx && this.pointers.size >= 2) {
+        const [p0, p1] = [...this.pointers.values()];
+        const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
+        const mx = (p0.x + p1.x) / 2 - rect.left, my = (p0.y + p1.y) / 2 - rect.top;
+        const w = this.cssW || 800, h = this.cssH || 500;
+        this.zoom = Math.max(0.35, Math.min(5, this.pinchCtx.zoom * (dist / this.pinchCtx.dist)));
+        this.pan.x = mx - w / 2 - this.pinchCtx.u0 * this.zoom;
+        this.pan.y = my - h / 2 - this.pinchCtx.v0 * this.zoom;
         return this.markDirty();
       }
       if (this.cosDragCtx) {
@@ -228,21 +242,41 @@ export class CanvasView {
         return;
       }
       if (!this.panCtx) return;
-      this.pan.x = this.panCtx.origPan.x + (e.clientX - this.panCtx.x);
-      this.pan.y = this.panCtx.origPan.y + (e.clientY - this.panCtx.y);
+      const dx = e.clientX - this.panCtx.x, dy = e.clientY - this.panCtx.y;
+      if (!this.panCtx.dragging) {
+        if (Math.hypot(dx, dy) < 6) return;
+        this.panCtx.dragging = true;
+        if (this.tapCtx) this.tapCtx.moved = true;
+      }
+      this.pan.x = this.panCtx.origPan.x + dx;
+      this.pan.y = this.panCtx.origPan.y + dy;
       this.markDirty();
     });
 
-    const endPtr = (e) => {
+    const endPtr = (e, isCancel = false) => {
       if (this.cosDragCtx) {
-        if (!this.cosDragCtx.moved) this.onDirectAction?.({ kind: 'cos_marker', id: this.cosDragCtx.id, marker: this.cosDragCtx.marker });
+        if (!isCancel && !this.cosDragCtx.moved) this.onDirectAction?.({ kind: 'cos_marker', id: this.cosDragCtx.id, marker: this.cosDragCtx.marker });
         this.cosDragCtx = null;
       }
       this.pointers.delete(e.pointerId);
-      if (this.pointers.size < 2) this.pinchCtx = null;
-      if (this.pointers.size === 0) this.panCtx = null;
+      if (this.pinchCtx) {
+        if (this.pointers.size < 2) {
+          this.pinchCtx = null;
+          if (this.pointers.size === 1) {
+            const [rem] = this.pointers.values();
+            this.panCtx = { x: rem.x, y: rem.y, origPan: { ...this.pan }, dragging: true };
+          } else this.panCtx = null;
+        }
+        this.tapCtx = null; return;
+      }
+      if (this.pointers.size === 0) {
+        const tap = this.tapCtx;
+        this.tapCtx = null; this.panCtx = null;
+        if (!isCancel && tap && !tap.moved && tap.pointerId === e.pointerId) this._handleTap(tap);
+      }
     };
-    this.canvas.addEventListener('pointerup', endPtr);
-    this.canvas.addEventListener('pointercancel', endPtr);
+    this.canvas.addEventListener('pointerup', (e) => endPtr(e, false));
+    this.canvas.addEventListener('pointercancel', (e) => endPtr(e, true));
+    this.canvas.addEventListener('lostpointercapture', (e) => endPtr(e, true));
   }
 }

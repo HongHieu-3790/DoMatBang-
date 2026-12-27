@@ -7,6 +7,7 @@ import { placeCornerColumn } from '../logic/wall_nodes.js';
 import { buildMatrixShellHtml, buildMatrixSvgContent, renderTransformPreviewSvg } from './matrix_svg.js';
 import { bindMatrixEvents, loadShellOrder } from './matrix_bindings.js';
 import { MatrixCustomDraw } from './matrix_custom_draw.js';
+import { MatrixStairPlan } from './matrix_stair_plan.js';
 
 const TOOL_ICON = {
   col: `<rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" fill-opacity="0.22"/><path d="M6 18L18 6M6 12l6-6M12 18l6-6"/>`,
@@ -58,6 +59,10 @@ export class MatrixView {
       onApply: (poly, open) => this.applyCustomShell(poly, open),
       onToast: (msg, err) => this.onToast?.(msg, err)
     });
+    this.stairPlan = new MatrixStairPlan(this.root, {
+      store: this.store,
+      onToast: (msg, err) => this.onToast?.(msg, err)
+    });
     bindMatrixEvents(this);
     this.renderGallery();
     this.renderTools();
@@ -86,19 +91,22 @@ export class MatrixView {
   }
 
   setMode(mode) {
-    this.mode = mode === 'custom' ? 'custom' : 'preset';
+    this.mode = mode === 'custom' ? 'custom' : (mode === 'stair' ? 'stair' : 'preset');
+    const isPreset = this.mode === 'preset';
     const isCustom = this.mode === 'custom';
-    this.galleryEl.hidden = isCustom;
-    this.stage.hidden = isCustom;
-    this.toolsEl.hidden = isCustom;
-    this.root.querySelector('.mx-foot').hidden = isCustom;
+    const isStair = this.mode === 'stair';
+    this.galleryEl.hidden = !isPreset;
+    this.stage.hidden = !isPreset;
+    this.toolsEl.hidden = !isPreset;
+    this.root.querySelector('.mx-foot').hidden = !isPreset;
     this.root.querySelectorAll('.mx-mtab').forEach((b) => {
       const act = b.dataset.mxmode === this.mode;
       b.classList.toggle('active', act);
       b.setAttribute('aria-selected', String(act));
     });
-    if (isCustom) this.customDraw?.show();
-    else { this.customDraw?.hide(); this.renderSvg(); this._syncInspector(); }
+    if (isCustom) this.customDraw?.show(); else this.customDraw?.hide();
+    if (isStair) this.stairPlan?.show(); else this.stairPlan?.hide();
+    if (isPreset) { this.renderSvg(); this._syncInspector(); }
   }
 
   applyCustomShell(poly, open) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'domatbang-v10.5.0';
+const CACHE_NAME = 'domatbang-v10.7.1';
 const ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const ASSETS = [
   './src/state/store.js',
   './src/data/shells_10.js',
   './src/data/open_shells.js',
+  './src/data/townhouse_stair.js',
   './src/data/catalog.js',
   './src/logic/geometry.js',
   './src/logic/wall_nodes.js',
@@ -27,6 +28,8 @@ const ASSETS = [
   './src/ui/app_bindings.js',
   './src/ui/matrix_svg.js',
   './src/ui/matrix_custom_draw.js',
+  './src/ui/matrix_stair_detail.js',
+  './src/ui/matrix_stair_plan.js',
   './src/ui/matrix_bindings.js',
   './src/ui/matrix_view.js',
   './src/ui/canvas_primitives.js',
