@@ -1,6 +1,7 @@
 import { createModule } from '../state/schema.js';
 import { createSafeFreeColumn, compileRoom } from '../logic/compiler.js';
 import { renderDock } from './chrome.js';
+import { openGuideModal } from './guide_modal.js';
 
 /** Wires toolbar, dock, error banner, layer/zoom/nav tabs, armed tools, and keyboard shortcuts. */
 export function bindAppControls(ctx) {
@@ -23,6 +24,7 @@ export function bindAppControls(ctx) {
   });
 
   document.getElementById('btnMatrix').addEventListener('click', () => matrixView.open());
+  document.getElementById('btnGuide')?.addEventListener('click', () => openGuideModal());
   document.getElementById('btnDock').addEventListener('click', () => dockEl.classList.toggle('open'));
   document.getElementById('btnScale').addEventListener('click', () => { canvasView.fitView(); toast('Đã cập nhật tỉ lệ vừa khung'); });
   document.getElementById('btnQuickSave').addEventListener('click', () => {

@@ -35,6 +35,10 @@ button { cursor: pointer; }
 .btn-top.active { border-color: var(--accent); color: var(--accent); }
 .btn-top.btn-send { border-color: var(--accent); background: rgba(20,184,166,.16); color: #99f6e4; }
 .btn-top.btn-send:hover { background: rgba(20,184,166,.26); }
+.btn-top.btn-rbz { text-decoration: none; border-color: #10b981; background: rgba(16,185,129,.16); color: #a7f3d0; }
+.btn-top.btn-rbz:hover { background: rgba(16,185,129,.28); }
+.btn-top.btn-guide { border-color: #38bdf8; background: rgba(56,189,248,.14); color: #bae6fd; }
+.btn-top.btn-guide:hover { background: rgba(56,189,248,.24); }
 .btn-primary { height: 36px; padding: 0 14px; border: none; border-radius: 8px; background: var(--accent); color: #042f2e; font-weight: 700; }
 .more-menu { position: absolute; top: 38px; right: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 6px; display: none; flex-direction: column; gap: 4px; min-width: 160px; z-index: 60; box-shadow: 0 10px 24px rgba(0,0,0,.4); }
 .more-menu.open { display: flex; }
@@ -241,6 +245,15 @@ button { cursor: pointer; }
 .asb-apply { min-height: 44px; padding: 0 22px; font-size: 16px; background: #f59e0b; color: #0f172a; }
 .asb-apply:hover { background: #fbbf24; }
 .asb-cancel { min-height: 44px; padding: 0 14px; font-size: 14px; background: #334155; color: #f8fafc; }
+
+.gd-top-btns { display: flex; align-items: center; gap: 6px; }
+.gd-dl { text-decoration: none; height: 32px; display: inline-flex; align-items: center; font-size: 12px; padding: 0 12px; }
+.gd-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.gd-map-card { background: #0d1526; border: 1px solid var(--border); border-radius: 12px; padding: 8px; overflow-x: auto; }
+.gd-map { display: block; width: 100%; min-width: 680px; height: auto; }
+.gd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.gd-grid .card p { margin: 0; font-size: 12px; line-height: 1.5; color: #cbd5e1; }
+.gd-grid .card code { background: #0d1526; padding: 1px 4px; border-radius: 4px; font-family: var(--mono); color: #99f6e4; }
 
 @media (max-width: 680px) {
   .mx-gallery { grid-template-columns: repeat(5, 1fr); }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'domatbang-v10.9.3';
+const CACHE_NAME = 'domatbang-v10.9.4';
 const ASSETS = [
   './',
   './index.html',
@@ -45,7 +45,8 @@ const ASSETS = [
   './src/ui/inline_dim_input.js',
   './src/ui/inline_mep_bar.js',
   './src/ui/direct_edit.js',
-  './src/ui/export_view.js'
+  './src/ui/export_view.js',
+  './src/ui/guide_modal.js'
 ];
 
 self.addEventListener('install', (event) => {

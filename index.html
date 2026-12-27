@@ -25,6 +25,8 @@
         <button type="button" class="btn-top" id="btnScale" title="Cập nhật tỉ lệ"><span>⚡</span><span class="lbl">Tỉ lệ</span></button>
         <button type="button" class="btn-top" id="btnQuickSave" title="Lưu ngay trên trình duyệt để mở lại vẽ tiếp" aria-label="Lưu"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span class="lbl">Lưu</span></button>
         <button type="button" class="btn-top btn-send" id="btnQuickSend" title="Gửi file JSON (Zalo, iMessage, Drive...)" aria-label="Gửi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span class="lbl">Gửi</span></button>
+        <button type="button" class="btn-top btn-guide" id="btnGuide" title="Hướng dẫn sử dụng &amp; Mindmap" aria-label="Hướng dẫn"><span>?</span><span class="lbl">Hướng dẫn</span></button>
+        <a class="btn-top btn-rbz" id="btnDownloadRbz" href="./downloads/HH_FloorPlan_Importer_v1.0.1.rbz" download="HH_FloorPlan_Importer_v1.0.1.rbz" title="Tải Plugin SketchUp (.rbz)" aria-label="Tải Plugin SU (.rbz)"><span>⬇</span><span class="lbl">SU .rbz</span></a>
         <button type="button" class="btn-top" id="btnMore" title="Menu phụ">⋯</button>
         <div class="more-menu" id="moreMenu">
           <button type="button" id="actRapidWalk">⌨ Nhập nhanh liên hoàn</button>
@@ -88,6 +90,7 @@
   </div>
 
   <div class="modal" id="matrixModal" role="dialog" aria-modal="true" aria-label="Ma trận mặt bằng"></div>
+  <div class="modal" id="guideModal" role="dialog" aria-modal="true" aria-label="Hướng dẫn sử dụng và Mindmap"></div>
   <div class="mobile-dim-sheet" id="mobileDimSheet" role="dialog" aria-label="Nhập kích thước"></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
