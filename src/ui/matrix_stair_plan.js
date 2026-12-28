@@ -114,7 +114,57 @@ export class MatrixStairPlan {
     if (this.flipBtn) this.flipBtn.classList.toggle('active', isFlip);
   }
 
-  _focusField(sk) {
+  _focusField(sk, targetEl = null) {
+    if (targetEl && this.wrap) {
+      const card = targetEl.closest('.mx-stair-card') || this.wrap;
+      card.style.position = 'relative';
+      this._closeInline?.();
+      const cRect = card.getBoundingClientRect();
+      const tRect = targetEl.getBoundingClientRect();
+      const w = Math.max(88, Math.min(126, Math.round(tRect.width) + 20));
+      const h = 34;
+      const cx = (tRect.left - cRect.left) + tRect.width / 2;
+      const cy = (tRect.top - cRect.top) + tRect.height / 2;
+      const left = Math.max(6, Math.min(cRect.width - w - 6, cx - w / 2));
+      const top = Math.max(6, Math.min(cRect.height - h - 6, cy - h / 2));
+
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.inputMode = 'numeric';
+      inp.className = 'inline-dim-input';
+      inp.placeholder = 'mm';
+      inp.value = this.data[sk] === null ? '' : String(this.data[sk]);
+      inp.style.width = `${w}px`;
+      inp.style.height = `${h}px`;
+      inp.style.left = `${Math.round(left)}px`;
+      inp.style.top = `${Math.round(top)}px`;
+      card.appendChild(inp);
+
+      let closed = false;
+      const finish = (save) => {
+        if (closed) return;
+        closed = true;
+        this._closeInline = null;
+        if (save) {
+          const raw = inp.value.trim();
+          this.data[sk] = raw === '' ? null : (Number.isFinite(Number(raw)) && Number(raw) > 0 ? Math.round(Number(raw)) : null);
+          this._syncInputs();
+          this._persist(true);
+          this.renderPlan();
+          this.renderDetails();
+        }
+        inp.remove();
+      };
+      this._closeInline = () => finish(true);
+      inp.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+      inp.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+      });
+      inp.addEventListener('blur', () => finish(true));
+      try { inp.focus({ preventScroll: true }); inp.select(); } catch (_) {}
+      return;
+    }
     const inp = this.wrap.querySelector(`input[data-sk="${sk}"]`);
     if (!inp) return;
     inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -135,7 +185,7 @@ export class MatrixStairPlan {
     });
     const onSvgTap = (e) => {
       const target = e.target.closest('[data-edit-sk]');
-      if (target) this._focusField(target.dataset.editSk);
+      if (target) this._focusField(target.dataset.editSk, target);
     };
     this.planSvg?.addEventListener('click', onSvgTap);
     this.elevASvg?.addEventListener('click', onSvgTap);
@@ -240,6 +290,11 @@ export class MatrixStairPlan {
     const boxAW = f ? (st.flight_w_mm + st.void_w_mm) : (st.void_w_mm + rightFlW);
     parts.push(`<rect x="${boxAX}" y="${sy}" width="${boxAW}" height="${sh}" fill="rgba(239,68,68,0.12)" stroke="#ef4444" stroke-width="46"/>`);
     parts.push(`<text x="${boxAX + boxAW / 2}" y="${sy + sh + 340}" text-anchor="middle" fill="#fca5a5" font-size="250" font-weight="800">A</text>`);
+    // Amber box highlight for flight B (distinct color from A)
+    const boxBX = f ? rightFlX : leftFlX;
+    const boxBW = f ? rightFlW : st.flight_w_mm;
+    parts.push(`<rect x="${boxBX}" y="${flY}" width="${boxBW}" height="${flH}" fill="rgba(245,158,11,0.16)" stroke="#f59e0b" stroke-width="42"/>`);
+    parts.push(`<text x="${boxBX + boxBW / 2}" y="${flY + flH + 340}" text-anchor="middle" fill="#fde68a" font-size="250" font-weight="800">B</text>`);
     parts.push(`<text x="${leftFlX + st.flight_w_mm / 2}" y="${flY + flH / 2 + 65}" text-anchor="middle" fill="#ccfbf1" font-size="155" font-weight="700" data-edit-sk="${f ? 'plan_flight_r_mm' : 'plan_flight_l_mm'}" style="cursor:pointer">${fmt(f ? this.data.plan_flight_r_mm : this.data.plan_flight_l_mm)}</text>`);
     parts.push(`<text x="${rightFlX + rightFlW / 2}" y="${flY + flH / 2 + 65}" text-anchor="middle" fill="#ccfbf1" font-size="155" font-weight="700" data-edit-sk="${f ? 'plan_flight_l_mm' : 'plan_flight_r_mm'}" style="cursor:pointer">${fmt(f ? this.data.plan_flight_l_mm : this.data.plan_flight_r_mm)}</text>`);
 

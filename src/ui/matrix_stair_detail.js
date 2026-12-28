@@ -106,9 +106,9 @@ export function buildUnderStairElevBSvg(d, flipped = false) {
 
   return [
     `<line x1="60" y1="${yBot}" x2="700" y2="${yBot}" stroke="#475569" stroke-width="2"/>`,
-    `<polygon points="${pts}" fill="rgba(239,68,68,0.10)" stroke="#ef4444" stroke-width="3" stroke-linejoin="round"/>`,
+    `<polygon points="${pts}" fill="rgba(245,158,11,0.14)" stroke="#f59e0b" stroke-width="3" stroke-linejoin="round"/>`,
     `<line x1="${xMid}" y1="${yTop}" x2="${xR}" y2="${yLow}" stroke="#38bdf8" stroke-width="3.2" stroke-dasharray="6 3"/>`,
-    `<text x="${cx}" y="${(yBot + yLow) / 2 + 4}" text-anchor="middle" fill="#fca5a5" font-size="20" font-weight="800">B</text>`,
+    `<text x="${cx}" y="${(yBot + yLow) / 2 + 4}" text-anchor="middle" fill="#fde68a" font-size="20" font-weight="800">B</text>`,
     `<g class="mx-dim-tap" data-edit-sk="b_depth_mm" style="cursor:pointer">`,
     `<text x="${cx}" y="${(yBot + yLow) / 2 + 24}" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="monospace">Sâu: ${fmt(d.b_depth_mm)}</text>`,
     `</g>`,
