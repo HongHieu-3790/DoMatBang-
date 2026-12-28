@@ -52,12 +52,12 @@ function dimSlopeBadge(x1, y1, x2, y2, label, sk, dx = 0, dy = -12) {
  */
 export function buildUnderStairElevASvg(d, flipped = false) {
   const mapX = (x) => (flipped ? 760 - x : x);
-  const xL = mapX(210), xMid = mapX(410), xR = mapX(550);
+  const xL = mapX(220), xMid = mapX(400), xR = mapX(540);
   const yBot = 212, yLow = 122, yTop = 44;
   const pts = `${xL},${yBot} ${xL},${yLow} ${xMid},${yTop} ${xR},${yTop} ${xR},${yBot}`;
   const isLeftLow = !flipped;
-  const xDimLeft = Math.min(xL, xR) - 34;
-  const xDimRight = Math.max(xL, xR) + 34;
+  const xDimLeft = Math.min(xL, xR) - 24;
+  const xDimRight = Math.max(xL, xR) + 24;
   const leftKey = isLeftLow ? 'a_left_mm' : 'a_right_mm';
   const leftLbl = isLeftLow ? `Cao T: ${fmt(d.a_left_mm)}` : `Cao P: ${fmt(d.a_right_mm)}`;
   const leftY1 = isLeftLow ? yLow : yTop;
@@ -69,6 +69,8 @@ export function buildUnderStairElevASvg(d, flipped = false) {
   return [
     `<line x1="60" y1="${yBot}" x2="700" y2="${yBot}" stroke="#475569" stroke-width="2"/>`,
     `<polygon points="${pts}" fill="rgba(239,68,68,0.10)" stroke="#ef4444" stroke-width="3" stroke-linejoin="round"/>`,
+    // Vertical split line from bend point down to floor (flight | landing)
+    `<line x1="${xMid}" y1="${yTop}" x2="${xMid}" y2="${yBot}" stroke="#ef4444" stroke-width="2.2" stroke-dasharray="6 4"/>`,
     // Highlight slope underside of stair
     `<line x1="${xL}" y1="${yLow}" x2="${xMid}" y2="${yTop}" stroke="#38bdf8" stroke-width="3.2" stroke-dasharray="6 3"/>`,
     `<text x="${cx}" y="${(yBot + yLow) / 2 + 4}" text-anchor="middle" fill="#fca5a5" font-size="20" font-weight="800">A</text>`,
@@ -90,12 +92,12 @@ export function buildUnderStairElevASvg(d, flipped = false) {
  */
 export function buildUnderStairElevBSvg(d, flipped = false) {
   const mapX = (x) => (flipped ? 760 - x : x);
-  const xL = mapX(210), xMid = mapX(350), xR = mapX(550);
+  const xL = mapX(220), xMid = mapX(360), xR = mapX(540);
   const yBot = 204, yLow = 136, yTop = 62;
   const pts = `${xL},${yBot} ${xL},${yTop} ${xMid},${yTop} ${xR},${yLow} ${xR},${yBot}`;
   const isLeftTall = !flipped;
-  const xDimLeft = Math.min(xL, xR) - 34;
-  const xDimRight = Math.max(xL, xR) + 34;
+  const xDimLeft = Math.min(xL, xR) - 24;
+  const xDimRight = Math.max(xL, xR) + 24;
   const leftKey = isLeftTall ? 'b_left_mm' : 'b_right_mm';
   const leftLbl = isLeftTall ? `Cao T: ${fmt(d.b_left_mm)}` : `Cao P: ${fmt(d.b_right_mm)}`;
   const leftY1 = isLeftTall ? yTop : yLow;
@@ -107,6 +109,7 @@ export function buildUnderStairElevBSvg(d, flipped = false) {
   return [
     `<line x1="60" y1="${yBot}" x2="700" y2="${yBot}" stroke="#475569" stroke-width="2"/>`,
     `<polygon points="${pts}" fill="rgba(245,158,11,0.14)" stroke="#f59e0b" stroke-width="3" stroke-linejoin="round"/>`,
+    `<line x1="${xMid}" y1="${yTop}" x2="${xMid}" y2="${yBot}" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="6 4"/>`,
     `<line x1="${xMid}" y1="${yTop}" x2="${xR}" y2="${yLow}" stroke="#38bdf8" stroke-width="3.2" stroke-dasharray="6 3"/>`,
     `<text x="${cx}" y="${(yBot + yLow) / 2 + 4}" text-anchor="middle" fill="#fde68a" font-size="20" font-weight="800">B</text>`,
     `<g class="mx-dim-tap" data-edit-sk="b_depth_mm" style="cursor:pointer">`,
