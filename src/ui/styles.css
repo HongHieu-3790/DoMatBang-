@@ -228,7 +228,9 @@ button { cursor: pointer; }
 .inline-dim-input.has-err { border-color: #dc2626; background: #fee2e2; color: #7f1d1d; box-shadow: 0 0 14px rgba(220,38,38,.55); }
 .inline-dim-input[hidden] { display: none; }
 .inline-dim-input::-webkit-outer-spin-button, .inline-dim-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.inline-swing-bar { position: absolute; z-index: 66; width: 248px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border-radius: 10px; background: rgba(15,23,42,.95); border: 1.5px solid #d97706; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.inline-swing-bar { position: absolute; z-index: 66; width: 248px; display: flex; flex-direction: column; gap: 4px; padding: 3px; border-radius: 10px; background: rgba(15,23,42,.95); border: 1.5px solid #d97706; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.isb-mode-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.isb-dir-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
 .inline-swing-bar[hidden] { display: none; }
 .isb-btn { height: 34px; padding: 0 4px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-elevated); color: #f8fafc; font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .isb-btn.active { border-color: var(--anchor); background: rgba(245,158,11,.25); color: #fde68a; }

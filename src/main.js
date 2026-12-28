@@ -176,16 +176,23 @@ const inlineMep = new InlineMepBar(canvasHost, {
   onHighlight: (hl) => canvasView.setActiveHighlight(hl)
 });
 const inlineDim = new InlineDimInput(canvasHost, {
-  onSwing: (item, mode) => {
+  onSwing: (item, val, kind = 'mode') => {
     const room = store.activeRoom;
     const side = room?.wall_sides.find((s) => s.id === item.sideId);
     const mod = side?.modules.find((m) => m.id === item.modId);
     if (!mod || mod.type !== 'door') return;
     store.pushUndo();
-    mod.swing_mode = mode;
+    if (kind === 'dir') {
+      mod.swing_dir = val === 'out' ? 'out' : 'in';
+      store.scheduleSave();
+      canvasView.markDirty();
+      toast(mod.swing_dir === 'out' ? 'Cửa mở ra ngoài' : 'Cửa mở vào trong');
+      return;
+    }
+    mod.swing_mode = val;
     store.scheduleSave();
     canvasView.markDirty();
-    const lbl = mode === 'right' ? 'Cửa mở phải' : (mode === 'double' ? 'Cửa đôi' : 'Cửa mở trái');
+    const lbl = val === 'right' ? 'Cửa mở phải' : (val === 'double' ? 'Cửa đôi' : 'Cửa mở trái');
     toast(lbl);
   },
   onStage: (item, val, hlKey) => {

@@ -66,7 +66,7 @@ export function compileRoom(room) {
       const oy = sy + v.y * cursor;
 
       if (m.type === 'door') {
-        fp.doors.push({ id: m.id, side: s.name, offset_mm: cursor, width_mm: m.width_mm, c1_mm: m.c1_mm, swing_mode: m.swing_mode || 'left', x: Math.round(ox), y: Math.round(oy) });
+        fp.doors.push({ id: m.id, side: s.name, offset_mm: cursor, width_mm: m.width_mm, c1_mm: m.c1_mm, swing_mode: m.swing_mode || 'left', swing_dir: m.swing_dir === 'out' ? 'out' : 'in', x: Math.round(ox), y: Math.round(oy) });
       } else if (m.type === 'window') {
         fp.windows.push({ id: m.id, side: s.name, offset_mm: cursor, width_mm: m.width_mm, c1_mm: m.c1_mm, c2_mm: m.c2_mm, x: Math.round(ox), y: Math.round(oy) });
       } else if (m.type === 'wall_step') {

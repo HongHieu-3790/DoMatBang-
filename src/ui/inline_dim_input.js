@@ -56,10 +56,16 @@ export class InlineDimInput {
 
     if (item.swingControl) {
       const sc = item.swingControl;
-      this.swingBar.innerHTML = sc.options.map((o) =>
+      const modeHtml = sc.options.map((o) =>
         `<button type="button" class="isb-btn${o.value === sc.value ? ' active' : ''}" data-swing="${o.value}">${o.label}</button>`
       ).join('');
-      const barW = 248, barH = 42;
+      const dirHtml = Array.isArray(sc.dirOptions)
+        ? `<div class="isb-dir-row">${sc.dirOptions.map((o) =>
+          `<button type="button" class="isb-btn${o.value === (sc.dirValue || 'in') ? ' active' : ''}" data-dir="${o.value}">${o.label}</button>`
+        ).join('')}</div>`
+        : '';
+      this.swingBar.innerHTML = `<div class="isb-mode-row">${modeHtml}</div>${dirHtml}`;
+      const barW = 248, barH = dirHtml ? 80 : 42;
       const bLeft = Math.max(6, Math.min(hostW - barW - 6, box.cx - barW / 2));
       const bTop = top + h + 6 + barH <= hostH - 6 ? top + h + 6 : Math.max(6, top - barH - 6);
       this.swingBar.style.left = `${Math.round(bLeft)}px`;
@@ -127,10 +133,17 @@ export class InlineDimInput {
       const btn = e.target.closest('.isb-btn');
       if (!btn || !this.item) return;
       e.preventDefault();
+      if (btn.dataset.dir) {
+        const dir = btn.dataset.dir;
+        this.swingBar.querySelectorAll('[data-dir]').forEach((b) => b.classList.toggle('active', b === btn));
+        if (this.item.swingControl) this.item.swingControl.dirValue = dir;
+        this.onSwing?.(this.item, dir, 'dir');
+        return;
+      }
       const mode = btn.dataset.swing;
-      this.swingBar.querySelectorAll('.isb-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      this.swingBar.querySelectorAll('[data-swing]').forEach((b) => b.classList.toggle('active', b === btn));
       if (this.item.swingControl) this.item.swingControl.value = mode;
-      this.onSwing?.(this.item, mode);
+      this.onSwing?.(this.item, mode, 'mode');
     });
     this.el.addEventListener('input', () => this._validateOnly());
     this.el.addEventListener('keydown', (e) => {

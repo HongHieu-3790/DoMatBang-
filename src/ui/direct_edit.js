@@ -20,16 +20,22 @@ export function buildMultiEditSpec(room, hit) {
     const mod = side?.modules.find((m) => m.id === hit.modId);
     if (!mod) return null;
     const sw = ['left', 'right', 'double'].includes(mod.swing_mode) ? mod.swing_mode : 'left';
+    const sd = mod.swing_dir === 'out' ? 'out' : 'in';
     return {
       kind: 'mod_multi', sideId: side.id, modId: mod.id,
       title: `Cạnh ${side.name} • Cửa đi (mm)`,
       initialFocusField: hit.initialFocusField || 'width_mm',
       swingControl: {
         value: sw,
+        dirValue: sd,
         options: [
           { value: 'left', label: '◀ Cửa trái' },
           { value: 'right', label: 'Cửa phải ▶' },
           { value: 'double', label: '◀▶ Cửa đôi' }
+        ],
+        dirOptions: [
+          { value: 'in', label: '↙ Mở vào' },
+          { value: 'out', label: '↗ Mở ra' }
         ]
       },
       fields: [

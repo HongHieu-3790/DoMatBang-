@@ -1,7 +1,7 @@
 export function getModuleDefaults(type, cos, defaultStepDepthMm) {
   const table = {
     wall:        { width_mm: 1500, cos_mm: cos },
-    door:        { width_mm: 900, c1_mm: 2200, swing_mode: 'left' },
+    door:        { width_mm: 900, c1_mm: 2200, swing_mode: 'left', swing_dir: 'in' },
     window:      { width_mm: 1200, c1_mm: 900, c2_mm: 1400 },
     wall_step:   { width_mm: 600, depth_mm: defaultStepDepthMm, cos_mm: cos },
     col_single:  { r1_mm: 220, r2_mm: 220, cos_mm: cos },

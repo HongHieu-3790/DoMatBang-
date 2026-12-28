@@ -49,9 +49,15 @@ export const MOBILE_DIM_SHEET_HTML = `
   </div>`;
 
 export function renderSwingButtonsHtml(swingControl) {
-  return swingControl.options.map((o) =>
+  const modeHtml = swingControl.options.map((o) =>
     `<button type="button" class="mds-swing-btn${o.value === swingControl.value ? ' active' : ''}" data-swing="${o.value}">${o.label}</button>`
   ).join('');
+  const dirHtml = Array.isArray(swingControl.dirOptions)
+    ? swingControl.dirOptions.map((o) =>
+      `<button type="button" class="mds-swing-btn${o.value === (swingControl.dirValue || 'in') ? ' active' : ''}" data-dir="${o.value}">${o.label}</button>`
+    ).join('')
+    : '';
+  return modeHtml + dirHtml;
 }
 
 export function refToggleMeta(axis, mode, anchor = 'left') {

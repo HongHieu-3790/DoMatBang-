@@ -187,8 +187,15 @@ export class MobileDimSheet {
     this.swingWrap.addEventListener('click', (e) => {
       const btn = e.target.closest('.mds-swing-btn');
       if (!btn || !this.multiSpec) return;
+      if (btn.dataset.dir) {
+        const dir = btn.dataset.dir;
+        this.swingWrap.querySelectorAll('[data-dir]').forEach((b) => b.classList.toggle('active', b === btn));
+        if (this.multiSpec.swingControl) this.multiSpec.swingControl.dirValue = dir;
+        this.onApplyMulti?.(this.multiSpec, { swing_dir: dir });
+        return;
+      }
       const mode = btn.dataset.swing;
-      this.swingWrap.querySelectorAll('.mds-swing-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      this.swingWrap.querySelectorAll('[data-swing]').forEach((b) => b.classList.toggle('active', b === btn));
       if (this.multiSpec.swingControl) this.multiSpec.swingControl.value = mode;
       this.onApplyMulti?.(this.multiSpec, { swing_mode: mode });
       this._renderMultiPresets(mode === 'double' ? 'door_dw' : 'door_w');

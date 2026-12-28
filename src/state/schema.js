@@ -61,6 +61,7 @@ export function normalizeModule(m) {
   if (idMatch) seqCounter = Math.max(seqCounter, Number(idMatch[1]) + 1);
   if (out.type === 'door') {
     out.swing_mode = ['left', 'right', 'double'].includes(out.swing_mode) ? out.swing_mode : 'left';
+    out.swing_dir = out.swing_dir === 'out' ? 'out' : 'in';
   }
   if (out.type === 'wall_step') {
     out.width_mm = Math.max(100, Number(out.width_mm) || 600);
