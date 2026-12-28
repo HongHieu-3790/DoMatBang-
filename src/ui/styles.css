@@ -258,10 +258,14 @@ button { cursor: pointer; }
 .gd-grid .card code { background: #0d1526; padding: 1px 4px; border-radius: 4px; font-family: var(--mono); color: #99f6e4; }
 
 @media (max-width: 680px) {
+  .topbar { height: auto; flex-wrap: wrap; padding: 6px 8px 7px; gap: 6px; }
+  .brand { width: 100%; }
+  .top-actions { width: 100%; justify-content: space-between; gap: 4px; }
+  .top-actions .btn-top { flex: 1 1 0; min-width: 0; height: 34px; padding: 0; justify-content: center; }
   .mx-gallery { grid-template-columns: repeat(5, 1fr); }
   .mx-toolbar, .mx-custom-tools { justify-content: center; gap: 5px; padding: 6px; }
   .mx-tool { width: 42px; height: 42px; padding: 0; }
   .btn-top .lbl { display: none; }
-  .mx-float button, .rapid-chip, .btn-top { min-width: 36px; min-height: 36px; }
+  .mx-float button, .rapid-chip { min-width: 36px; min-height: 36px; }
   .canvas-zoom button { min-width: 36px; height: 36px; font-size: 14px; }
 }
