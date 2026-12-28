@@ -5,8 +5,7 @@ import {
 } from '../data/townhouse_stair.js';
 import {
   buildUnderStairElevASvg,
-  buildUnderStairElevBSvg,
-  buildDetailFieldsHtml
+  buildUnderStairElevBSvg
 } from './matrix_stair_detail.js';
 
 const fmt = (v) => (v === null || v === undefined ? '___' : String(v));
@@ -15,10 +14,10 @@ export function buildStairPlanHtml() {
   return `
     <div class="mx-stair-wrap" id="mxStairWrap" hidden>
       <div class="mx-custom-hint">
-        Mặt bằng nhà phố + cầu thang (có thể <b>Lật ngược</b>). Chạm trực tiếp vào nhãn số <code>___</code> để nhập đo đạc thực tế.
+        Chạm thẳng vào số <code>___</code> trên bản vẽ để nhập đo đạc thực tế (mm). Bật <b>⇄ Lật ngược</b> nếu nhà ngược chiều.
       </div>
       <div class="mx-stair-scroll">
-        <section class="mx-stair-card">
+        <section class="mx-stair-card mx-stair-sheet">
           <div class="mx-stair-card-head">
             <strong>1. Mặt bằng tầng &amp; Cầu thang (trục 1–6)</strong>
             <div class="mx-stair-actions">
@@ -30,28 +29,25 @@ export function buildStairPlanHtml() {
             </div>
           </div>
           <svg id="mxStairPlanSvg" class="mx-stair-svg" viewBox="-1200 -700 18900 5000" preserveAspectRatio="xMidYMid meet"></svg>
-        </section>
 
-        <section class="mx-stair-card">
-          <div class="mx-stair-card-head">
-            <strong>2. Mặt đứng A — Nhìn vào gầm cầu thang (vế chính)</strong>
-            <span class="mx-stair-badge" id="mxStairDirBadge">Thuận</span>
-          </div>
-          <svg id="mxStairElevASvg" class="mx-stair-svg mx-stair-elev-svg" viewBox="0 0 760 264" preserveAspectRatio="xMidYMid meet"></svg>
-        </section>
+          <div class="mx-stair-pair">
+            <div class="mx-stair-subcard mx-stair-subcard-a">
+              <div class="mx-stair-card-head">
+                <strong>2. Mặt đứng A — Gầm cầu thang</strong>
+                <span class="mx-stair-badge" id="mxStairDirBadge">Thuận</span>
+              </div>
+              <svg id="mxStairElevASvg" class="mx-stair-svg mx-stair-elev-svg" viewBox="0 0 760 264" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
 
-        <section class="mx-stair-card">
-          <div class="mx-stair-card-head">
-            <strong>3. Mặt đứng B — Nhìn vào gầm cầu thang (vế phụ)</strong>
+            <div class="mx-stair-subcard mx-stair-subcard-b">
+              <div class="mx-stair-card-head">
+                <strong>3. Mặt đứng B — Vế đối diện</strong>
+              </div>
+              <svg id="mxStairElevBSvg" class="mx-stair-svg mx-stair-elev-svg" viewBox="0 0 760 256" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
           </div>
-          <svg id="mxStairElevBSvg" class="mx-stair-svg mx-stair-elev-svg" viewBox="0 0 760 256" preserveAspectRatio="xMidYMid meet"></svg>
-        </section>
 
-        <section class="mx-stair-card">
-          <div class="mx-stair-card-head">
-            <strong>4. Bảng điền thông số đo đạc (mm)</strong>
-          </div>
-          ${buildDetailFieldsHtml()}
+          <label class="mx-stair-note"><span>Ghi chú hiện trường</span><input type="text" id="mxStairNote" placeholder="Ổ điện, đèn, ống nước... (để trống nếu chưa có)"></label>
         </section>
       </div>
       <div class="mx-custom-bar">
@@ -116,7 +112,7 @@ export class MatrixStairPlan {
 
   _focusField(sk, targetEl = null) {
     if (targetEl && this.wrap) {
-      const card = targetEl.closest('.mx-stair-card') || this.wrap;
+      const card = targetEl.closest('.mx-stair-subcard') || targetEl.closest('.mx-stair-card') || this.wrap;
       card.style.position = 'relative';
       this._closeInline?.();
       const cRect = card.getBoundingClientRect();

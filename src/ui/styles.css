@@ -134,7 +134,12 @@ button { cursor: pointer; }
 .mx-stair-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); cursor: pointer; }
 .mx-stair-badge { font-size: 11px; font-family: var(--mono); font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(52,211,153,.14); color: #6ee7b7; border: 1px solid rgba(52,211,153,.35); }
 .mx-stair-svg { width: 100%; height: auto; max-height: 220px; display: block; background: #0b1220; border: 1px solid var(--border); border-radius: 8px; }
-.mx-stair-elev-svg { max-height: 240px; }
+.mx-stair-elev-svg { max-height: 230px; }
+.mx-stair-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mx-stair-subcard { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px; background: rgba(15,23,42,0.55); border: 1px solid var(--border); }
+.mx-stair-subcard-a { border-color: rgba(239,68,68,0.45); }
+.mx-stair-subcard-b { border-color: rgba(245,158,11,0.45); }
+@media (max-width: 720px) { .mx-stair-pair { grid-template-columns: 1fr; } }
 .mx-stair-fields-group { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; border-top: 1px solid var(--border); }
 .mx-stair-sub { font-size: 11px; font-weight: 800; color: var(--accent); letter-spacing: .2px; }
 .mx-stair-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
