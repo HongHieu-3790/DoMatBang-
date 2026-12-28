@@ -39,35 +39,46 @@ export const TOWNHOUSE_STAIR_SPEC = {
 };
 
 export const STAIR_LANDING_NUM_KEYS = [
-  // Mặt bằng chi tiết chiếu nghỉ
+  // Plan dims (mặt bằng cầu thang)
+  'plan_width_mm',
+  'plan_depth_mm',
+  'plan_landing_d_mm',
+  'plan_flight_l_mm',
+  'plan_void_mm',
+  'plan_flight_r_mm',
+  // Elevation A (mặt đứng gầm cầu thang vế chính — ngũ giác vát trái-trên)
+  'a_bottom_mm',
+  'a_right_mm',
+  'a_top_mm',
+  'a_slope_mm',
+  'a_left_mm',
+  'a_depth_mm',
+  // Elevation B (mặt đứng gầm cầu thang vế phụ — ngũ giác vát phải-trên)
+  'b_bottom_mm',
+  'b_left_mm',
+  'b_top_mm',
+  'b_slope_mm',
+  'b_right_mm',
+  'b_depth_mm',
+  // Legacy landing keys kept for backward compatibility
   'landing_width_mm',
   'landing_depth_mm',
   'flight_left_w_mm',
   'void_w_mm',
   'flight_right_w_mm',
-  'back_wall_t_mm',
-  'col_left_mm',
-  'col_right_mm',
-  // Mặt đứng & cửa sổ / dầm chiếu nghỉ
   'landing_height_mm',
-  'landing_thick_mm',
-  'floor_height_mm',
-  'beam_bottom_mm',
-  'win_w_mm',
-  'win_h_mm',
-  'win_sill_mm',
-  'win_left_mm',
-  'win_right_mm'
+  'landing_thick_mm'
 ];
 
 /**
- * Editable landing (chiếu nghỉ) site measurements.
+ * Editable townhouse stair & under-stair elevation measurements.
  * Defaults are strictly null / '' (rendered as "___") so unmeasured dimensions
  * are never mistaken for verified site measurements.
  */
 export function createDefaultStairLanding() {
   const out = {};
   for (const k of STAIR_LANDING_NUM_KEYS) out[k] = null;
+  out.flipped = false;
   out.note = '';
   return out;
 }
@@ -82,6 +93,7 @@ export function normalizeStairLanding(raw) {
       ? null
       : (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v)) : null);
   }
+  def.flipped = Boolean(raw.flipped);
   def.note = typeof raw.note === 'string' ? raw.note : '';
   return def;
 }
@@ -97,12 +109,9 @@ export function computeUnderLandingClear(s) {
 
 /** @param {ReturnType<typeof createDefaultStairLanding>} s */
 export function computeLandingSpanSum(s) {
-  if (
-    Number.isFinite(s?.flight_left_w_mm)
-    && Number.isFinite(s?.void_w_mm)
-    && Number.isFinite(s?.flight_right_w_mm)
-  ) {
-    return s.flight_left_w_mm + s.void_w_mm + s.flight_right_w_mm;
-  }
+  const l = s?.plan_flight_l_mm ?? s?.flight_left_w_mm;
+  const v = s?.plan_void_mm ?? s?.void_w_mm;
+  const r = s?.plan_flight_r_mm ?? s?.flight_right_w_mm;
+  if (Number.isFinite(l) && Number.isFinite(v) && Number.isFinite(r)) return l + v + r;
   return null;
 }

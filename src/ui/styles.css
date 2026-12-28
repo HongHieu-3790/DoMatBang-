@@ -128,6 +128,9 @@ button { cursor: pointer; }
 .mx-stair-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
 .mx-stair-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .mx-stair-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; flex-wrap: wrap; }
+.mx-stair-actions { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mx-stair-flip { height: 30px; padding: 0 10px; font-size: 11px; font-weight: 700; }
+.mx-stair-flip.active { border-color: var(--accent); color: var(--accent); background: rgba(20,184,166,.16); }
 .mx-stair-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); cursor: pointer; }
 .mx-stair-badge { font-size: 11px; font-family: var(--mono); font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(52,211,153,.14); color: #6ee7b7; border: 1px solid rgba(52,211,153,.35); }
 .mx-stair-svg { width: 100%; height: auto; max-height: 220px; display: block; background: #0b1220; border: 1px solid var(--border); border-radius: 8px; }
