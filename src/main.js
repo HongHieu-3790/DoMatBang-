@@ -195,6 +195,21 @@ const inlineDim = new InlineDimInput(canvasHost, {
     const lbl = val === 'right' ? 'Cửa mở phải' : (val === 'double' ? 'Cửa đôi' : 'Cửa mở trái');
     toast(lbl);
   },
+  onDelete: (item) => {
+    const room = store.activeRoom;
+    const side = room?.wall_sides.find((s) => s.id === item.sideId);
+    if (!side) return;
+    const idx = side.modules.findIndex((m) => m.id === item.modId && (m.type === 'curtain_box' || m.type === 'beam'));
+    if (idx >= 0) {
+      const removedType = side.modules[idx].type;
+      store.pushUndo();
+      side.modules.splice(idx, 1);
+      compileRoom(room);
+      store.scheduleSave();
+      canvasView.markDirty();
+      toast(removedType === 'beam' ? 'Đã xóa dầm trần' : 'Đã xóa hốc rèm');
+    }
+  },
   onStage: (item, val, hlKey) => {
     const key = hlKey || `${item.special || item.modId || 'k'}:${item.field}`;
     if (key.startsWith('curtain:')) {
@@ -325,7 +340,7 @@ const handleDirectAction = (hit) => {
       ? { special: 'total_diff', sideId: multiSpec.sideId, field: 'target_total_mm', min: 0, max: 30000, value: f.value, hlKey, ...(isUnm ? { allowBlankOpen: true, placeholder: 'Nhập mm' } : {}) }
       : multiSpec.kind === 'col_free'
         ? { special: 'col_free', colId: multiSpec.colId, field: f.key, min: f.min, max: f.max, value: f.value, hlKey, ...(isUnm ? { allowBlankOpen: true, placeholder: 'Nhập mm' } : {}) }
-        : { sideId: multiSpec.sideId, modId: multiSpec.modId, field: f.key, min: f.min, max: f.max, value: f.value, hlKey, ...(f.curtainSpanMm !== undefined ? { curtainSpanMm: f.curtainSpanMm } : {}), ...(multiSpec.swingControl ? { swingControl: multiSpec.swingControl } : {}), ...(isUnm ? { allowBlankOpen: true, placeholder: 'Nhập mm' } : {}) };
+        : { sideId: multiSpec.sideId, modId: multiSpec.modId, field: f.key, min: f.min, max: f.max, value: f.value, hlKey, ...(f.curtainSpanMm !== undefined ? { curtainSpanMm: f.curtainSpanMm } : {}), ...(multiSpec.swingControl ? { swingControl: multiSpec.swingControl } : {}), ...(hlKey?.startsWith('curtain:') ? { deleteLabel: 'Xóa hốc rèm' } : (hlKey?.startsWith('beam:') ? { deleteLabel: 'Xóa dầm' } : {})), ...(isUnm ? { allowBlankOpen: true, placeholder: 'Nhập mm' } : {}) };
     return inlineDim.open(inlineItem, hit.hit);
   }
   if (multiSpec) return mobileSheet.openMulti(multiSpec);

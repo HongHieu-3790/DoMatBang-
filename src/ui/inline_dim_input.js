@@ -3,11 +3,12 @@
  * Stages typed values without distorting the polygon until the user clicks "Cập nhật tỷ lệ".
  */
 export class InlineDimInput {
-  /** @param {HTMLElement} host @param {{ onStage: (item: any, val: number, hlKey: string | null) => void, onSwing?: (item: any, mode: string) => void, onHighlight?: (hl: { key: string | null, is_invalid: boolean } | null) => void }} opts */
+  /** @param {HTMLElement} host @param {{ onStage: (item: any, val: number, hlKey: string | null) => void, onSwing?: (item: any, mode: string, kind?: string) => void, onDelete?: (item: any) => void, onHighlight?: (hl: { key: string | null, is_invalid: boolean } | null) => void }} opts */
   constructor(host, opts) {
     this.host = host;
     this.onStage = opts.onStage;
     this.onSwing = opts.onSwing;
+    this.onDelete = opts.onDelete;
     this.onHighlight = opts.onHighlight;
     this.item = null;
     this.hlKey = null;
@@ -66,6 +67,14 @@ export class InlineDimInput {
         : '';
       this.swingBar.innerHTML = `<div class="isb-mode-row">${modeHtml}</div>${dirHtml}`;
       const barW = 248, barH = dirHtml ? 80 : 42;
+      const bLeft = Math.max(6, Math.min(hostW - barW - 6, box.cx - barW / 2));
+      const bTop = top + h + 6 + barH <= hostH - 6 ? top + h + 6 : Math.max(6, top - barH - 6);
+      this.swingBar.style.left = `${Math.round(bLeft)}px`;
+      this.swingBar.style.top = `${Math.round(bTop)}px`;
+      this.swingBar.hidden = false;
+    } else if (item.deleteLabel) {
+      this.swingBar.innerHTML = `<button type="button" class="isb-btn isb-del" data-del="1">✕ ${item.deleteLabel}</button>`;
+      const barW = 140, barH = 40;
       const bLeft = Math.max(6, Math.min(hostW - barW - 6, box.cx - barW / 2));
       const bTop = top + h + 6 + barH <= hostH - 6 ? top + h + 6 : Math.max(6, top - barH - 6);
       this.swingBar.style.left = `${Math.round(bLeft)}px`;
@@ -133,6 +142,12 @@ export class InlineDimInput {
       const btn = e.target.closest('.isb-btn');
       if (!btn || !this.item) return;
       e.preventDefault();
+      if (btn.dataset.del) {
+        const it = this.item;
+        this.close();
+        this.onDelete?.(it);
+        return;
+      }
       if (btn.dataset.dir) {
         const dir = btn.dataset.dir;
         this.swingBar.querySelectorAll('[data-dir]').forEach((b) => b.classList.toggle('active', b === btn));
