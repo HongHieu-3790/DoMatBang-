@@ -88,11 +88,11 @@ export class InlineMepBar {
 
     this.onHighlight?.({ key: field.highlightKey || null, is_invalid: false });
     if (showNum) {
-      requestAnimationFrame(() => {
-        if (!this.isOpen) return;
+      // Focus synchronously inside the user tap gesture so mobile OS opens the numeric keyboard
+      try {
         this.inp.focus({ preventScroll: true });
         this.inp.select();
-      });
+      } catch (_) {}
     }
     setTimeout(() => document.addEventListener('pointerdown', this._onDocPointerDown, true), 0);
   }

@@ -73,11 +73,11 @@ export class InlineDimInput {
     this.hlKey = hlKey;
     this.onHighlight?.({ key: hlKey, is_invalid: false });
 
-    requestAnimationFrame(() => {
-      if (!this.isOpen) return;
+    // Focus synchronously inside the user tap gesture so mobile OS opens the numeric keyboard
+    try {
       this.el.focus({ preventScroll: true });
       this.el.select();
-    });
+    } catch (_) {}
   }
 
   close() {
