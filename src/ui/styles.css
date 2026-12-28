@@ -50,6 +50,9 @@ button { cursor: pointer; }
 .room-tabs { height: var(--tabs-h); display: flex; align-items: center; gap: 4px; padding: 0 8px; background: #0d1526; border-bottom: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; }
 .rtab { height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; font-size: 11px; white-space: nowrap; }
 .rtab.active { border-color: var(--accent); color: var(--text-primary); background: rgba(20,184,166,.12); }
+.rtab-ren { opacity: .75; padding-left: 2px; font-size: 11px; color: var(--accent); }
+.rtab-ren:hover { opacity: 1; }
+.rtab-inp { width: 110px; height: 19px; padding: 0 4px; border-radius: 4px; border: 1px solid var(--accent); background: var(--bg-dark); color: var(--text-primary); font-size: 11px; outline: none; }
 .rtab-x { opacity: .6; padding-left: 2px; }
 .rtab-x:hover { opacity: 1; color: var(--danger); }
 
@@ -259,7 +262,7 @@ button { cursor: pointer; }
 
 @media (max-width: 680px) {
   .topbar { height: auto; flex-wrap: wrap; padding: 6px 8px 7px; gap: 6px; }
-  .brand { width: 100%; }
+  .brand { width: 100%; justify-content: center; text-align: center; }
   .top-actions { width: 100%; justify-content: space-between; gap: 4px; }
   .top-actions .btn-top { flex: 1 1 0; min-width: 0; height: 34px; padding: 0; justify-content: center; }
   .mx-gallery { grid-template-columns: repeat(5, 1fr); }

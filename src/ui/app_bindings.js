@@ -23,7 +23,7 @@ export function bindAppControls(ctx) {
     canvasView.markDirty();
   });
 
-  document.getElementById('btnMatrix').addEventListener('click', () => matrixView.open());
+  document.getElementById('btnMatrix')?.addEventListener('click', () => matrixView.open());
   document.getElementById('btnGuide')?.addEventListener('click', () => openGuideModal());
   document.getElementById('btnFeedback')?.addEventListener('click', () => {
     switchView('export');
