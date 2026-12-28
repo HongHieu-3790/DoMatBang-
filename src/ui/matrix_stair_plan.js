@@ -235,11 +235,11 @@ export class MatrixStairPlan {
       parts.push(`<line x1="${leftFlX}" y1="${ty}" x2="${leftFlX + st.flight_w_mm}" y2="${ty}" stroke="#5eead4" stroke-width="20"/>`);
       parts.push(`<line x1="${rightFlX}" y1="${ty}" x2="${rightFlX + rightFlW}" y2="${ty}" stroke="#5eead4" stroke-width="20"/>`);
     }
-    // Red box highlight around flight A (same as user annotation)
-    const boxAX = f ? leftFlX : rightFlX;
-    const boxAW = f ? st.flight_w_mm : rightFlW;
-    parts.push(`<rect x="${boxAX}" y="${flY}" width="${boxAW}" height="${flH}" fill="rgba(239,68,68,0.14)" stroke="#ef4444" stroke-width="46"/>`);
-    parts.push(`<text x="${boxAX + boxAW / 2}" y="${flY + flH + 340}" text-anchor="middle" fill="#fca5a5" font-size="250" font-weight="800">A</text>`);
+    // Red box highlight covering the landing + void + flight A zone up to back wall
+    const boxAX = f ? leftFlX : voidX;
+    const boxAW = f ? (st.flight_w_mm + st.void_w_mm) : (st.void_w_mm + rightFlW);
+    parts.push(`<rect x="${boxAX}" y="${sy}" width="${boxAW}" height="${sh}" fill="rgba(239,68,68,0.12)" stroke="#ef4444" stroke-width="46"/>`);
+    parts.push(`<text x="${boxAX + boxAW / 2}" y="${sy + sh + 340}" text-anchor="middle" fill="#fca5a5" font-size="250" font-weight="800">A</text>`);
     parts.push(`<text x="${leftFlX + st.flight_w_mm / 2}" y="${flY + flH / 2 + 65}" text-anchor="middle" fill="#ccfbf1" font-size="155" font-weight="700" data-edit-sk="${f ? 'plan_flight_r_mm' : 'plan_flight_l_mm'}" style="cursor:pointer">${fmt(f ? this.data.plan_flight_r_mm : this.data.plan_flight_l_mm)}</text>`);
     parts.push(`<text x="${rightFlX + rightFlW / 2}" y="${flY + flH / 2 + 65}" text-anchor="middle" fill="#ccfbf1" font-size="155" font-weight="700" data-edit-sk="${f ? 'plan_flight_l_mm' : 'plan_flight_r_mm'}" style="cursor:pointer">${fmt(f ? this.data.plan_flight_l_mm : this.data.plan_flight_r_mm)}</text>`);
 
