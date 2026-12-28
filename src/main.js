@@ -214,7 +214,12 @@ const openDimEditor = (queue, startIdx, hit = null) => {
     const q = queue[startIdx];
     const room = store.activeRoom;
     const isUnm = Boolean(room?.confirmed_dims && q.hlKey && !room.confirmed_dims[q.hlKey] && !pendingDims.has(q.hlKey));
-    inlineDim.open(isUnm ? { ...q, allowBlankOpen: true, placeholder: 'Nhập mm' } : q, hit.hit);
+    const doorSpec = q.type === 'door' ? buildMultiEditSpec(room, { kind: 'door', sideId: q.sideId, modId: q.modId }) : null;
+    inlineDim.open({
+      ...q,
+      ...(doorSpec?.swingControl ? { swingControl: doorSpec.swingControl } : {}),
+      ...(isUnm ? { allowBlankOpen: true, placeholder: 'Nhập mm' } : {})
+    }, hit.hit);
     return;
   }
   inlineDim.close();
