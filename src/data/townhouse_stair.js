@@ -52,6 +52,7 @@ export const STAIR_LANDING_NUM_KEYS = [
   'a_top_mm',
   'a_slope_mm',
   'a_left_mm',
+  'a_mid_mm',
   'a_depth_mm',
   // Elevation B (mặt đứng gầm cầu thang vế phụ — ngũ giác vát phải-trên)
   'b_bottom_mm',
@@ -59,6 +60,7 @@ export const STAIR_LANDING_NUM_KEYS = [
   'b_top_mm',
   'b_slope_mm',
   'b_right_mm',
+  'b_mid_mm',
   'b_depth_mm',
   // Legacy landing keys kept for backward compatibility
   'landing_width_mm',
@@ -79,6 +81,8 @@ export function createDefaultStairLanding() {
   const out = {};
   for (const k of STAIR_LANDING_NUM_KEYS) out[k] = null;
   out.flipped = false;
+  out.flipY = false;
+  out.rot = 0;
   out.note = '';
   return out;
 }
@@ -94,6 +98,8 @@ export function normalizeStairLanding(raw) {
       : (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v)) : null);
   }
   def.flipped = Boolean(raw.flipped);
+  def.flipY = Boolean(raw.flipY);
+  def.rot = [0, 90, 180, 270].includes(Number(raw.rot)) ? Number(raw.rot) : 0;
   def.note = typeof raw.note === 'string' ? raw.note : '';
   return def;
 }

@@ -14,18 +14,22 @@ export function buildStairPlanHtml() {
   return `
     <div class="mx-stair-wrap" id="mxStairWrap" hidden>
       <div class="mx-custom-hint">
-        Chạm thẳng vào số <code>___</code> trên bản vẽ để nhập đo đạc thực tế (mm). Bật <b>⇄ Lật ngược</b> nếu nhà ngược chiều.
+        Chạm thẳng vào số <code>___</code> trên bản vẽ để nhập đo đạc (mm). Dùng nút xoay / lật ở góc phải để khớp hướng nhà.
       </div>
       <div class="mx-stair-scroll">
         <section class="mx-stair-card mx-stair-sheet">
           <div class="mx-stair-card-head">
             <strong>1. Mặt bằng tầng &amp; Cầu thang (trục 1–6)</strong>
-            <div class="mx-stair-actions">
-              <button type="button" class="btn-ghost mx-stair-flip" id="mxStairFlipBtn" title="Lật trái/phải mặt bằng và mặt đứng">⇄ Lật ngược</button>
-              <label class="mx-stair-toggle">
-                <input type="checkbox" id="mxStairShowExcl">
-                <span>Hiện 3 vùng gạch chéo</span>
-              </label>
+            <div class="mx-stair-xf-group" role="group" aria-label="Xoay và lật mặt bằng nhà phố">
+              <button type="button" class="mx-xf-btn" id="mxStairRotBtn" title="Xoay 90°" aria-label="Xoay 90 độ">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3.2-6.9"/><polyline points="21 3 21 9 15 9"/><rect x="8.5" y="10" width="7" height="6" rx="1" fill="rgba(20,184,166,0.28)" stroke="#14b8a6" stroke-width="1.6"/></svg>
+              </button>
+              <button type="button" class="mx-xf-btn" id="mxStairFlipXBtn" title="Lật trái / phải" aria-label="Lật trái phải">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21" stroke-dasharray="2 2"/><polygon points="4,17 9,7 9,17" fill="rgba(20,184,166,0.35)" stroke="#14b8a6"/><polygon points="20,17 15,7 15,17" fill="none" stroke="currentColor"/></svg>
+              </button>
+              <button type="button" class="mx-xf-btn" id="mxStairFlipYBtn" title="Lật trên / dưới" aria-label="Lật trên dưới">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12" stroke-dasharray="2 2"/><polygon points="7,4 17,9 7,9" fill="rgba(20,184,166,0.35)" stroke="#14b8a6"/><polygon points="7,20 17,15 7,15" fill="none" stroke="currentColor"/></svg>
+              </button>
             </div>
           </div>
           <svg id="mxStairPlanSvg" class="mx-stair-svg" viewBox="-1200 -700 18900 5000" preserveAspectRatio="xMidYMid meet"></svg>
@@ -67,11 +71,12 @@ export class MatrixStairPlan {
     this.planSvg = root.querySelector('#mxStairPlanSvg');
     this.elevASvg = root.querySelector('#mxStairElevASvg');
     this.elevBSvg = root.querySelector('#mxStairElevBSvg');
-    this.exclChk = root.querySelector('#mxStairShowExcl');
-    this.flipBtn = root.querySelector('#mxStairFlipBtn');
+    this.rotBtn = root.querySelector('#mxStairRotBtn');
+    this.flipXBtn = root.querySelector('#mxStairFlipXBtn');
+    this.flipYBtn = root.querySelector('#mxStairFlipYBtn');
     this.dirBadge = root.querySelector('#mxStairDirBadge');
     this.noteInp = root.querySelector('#mxStairNote');
-    this.showExcluded = false;
+    this._closeInline = null;
     this.data = this._loadFromStore();
     this._bind();
     this.render();
@@ -91,93 +96,97 @@ export class MatrixStairPlan {
   show() {
     this.data = this._loadFromStore();
     this.wrap.hidden = false;
-    this._syncInputs();
+    this._syncMeta();
     this.render();
   }
 
   hide() {
+    this._closeInline?.();
     this.wrap.hidden = true;
   }
 
-  _syncInputs() {
-    this.wrap.querySelectorAll('input[data-sk]').forEach((inp) => {
-      const k = inp.dataset.sk;
-      inp.value = this.data[k] === null ? '' : String(this.data[k]);
-    });
+  _syncMeta() {
     if (this.noteInp) this.noteInp.value = this.data.note || '';
     const isFlip = Boolean(this.data.flipped);
-    if (this.dirBadge) this.dirBadge.textContent = isFlip ? 'Lật ngược' : 'Thuận';
-    if (this.flipBtn) this.flipBtn.classList.toggle('active', isFlip);
+    const rot = Number(this.data.rot) || 0;
+    const parts = [];
+    if (rot) parts.push(`${rot}°`);
+    if (isFlip) parts.push('Lật X');
+    if (this.data.flipY) parts.push('Lật Y');
+    if (this.dirBadge) this.dirBadge.textContent = parts.length ? parts.join(' • ') : 'Thuận';
+    this.flipXBtn?.classList.toggle('active', isFlip);
+    this.flipYBtn?.classList.toggle('active', Boolean(this.data.flipY));
+    this.rotBtn?.classList.toggle('active', rot !== 0);
   }
 
-  _focusField(sk, targetEl = null) {
-    if (targetEl && this.wrap) {
-      const card = targetEl.closest('.mx-stair-subcard') || targetEl.closest('.mx-stair-card') || this.wrap;
-      card.style.position = 'relative';
-      this._closeInline?.();
-      const cRect = card.getBoundingClientRect();
-      const tRect = targetEl.getBoundingClientRect();
-      const w = Math.max(88, Math.min(126, Math.round(tRect.width) + 20));
-      const h = 34;
-      const cx = (tRect.left - cRect.left) + tRect.width / 2;
-      const cy = (tRect.top - cRect.top) + tRect.height / 2;
-      const left = Math.max(6, Math.min(cRect.width - w - 6, cx - w / 2));
-      const top = Math.max(6, Math.min(cRect.height - h - 6, cy - h / 2));
+  _focusField(sk, targetEl) {
+    if (!targetEl || !this.wrap) return;
+    const card = targetEl.closest('.mx-stair-subcard') || targetEl.closest('.mx-stair-card') || this.wrap;
+    card.style.position = 'relative';
+    this._closeInline?.();
+    const cRect = card.getBoundingClientRect();
+    const tRect = targetEl.getBoundingClientRect();
+    const w = Math.max(88, Math.min(126, Math.round(tRect.width) + 20));
+    const h = 34;
+    const cx = (tRect.left - cRect.left) + tRect.width / 2;
+    const cy = (tRect.top - cRect.top) + tRect.height / 2;
+    const left = Math.max(6, Math.min(cRect.width - w - 6, cx - w / 2));
+    const top = Math.max(6, Math.min(cRect.height - h - 6, cy - h / 2));
 
-      const inp = document.createElement('input');
-      inp.type = 'number';
-      inp.inputMode = 'numeric';
-      inp.className = 'inline-dim-input';
-      inp.placeholder = 'mm';
-      inp.value = this.data[sk] === null ? '' : String(this.data[sk]);
-      inp.style.width = `${w}px`;
-      inp.style.height = `${h}px`;
-      inp.style.left = `${Math.round(left)}px`;
-      inp.style.top = `${Math.round(top)}px`;
-      card.appendChild(inp);
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.inputMode = 'numeric';
+    inp.className = 'inline-dim-input';
+    inp.placeholder = 'mm';
+    inp.value = this.data[sk] === null ? '' : String(this.data[sk]);
+    inp.style.width = `${w}px`;
+    inp.style.height = `${h}px`;
+    inp.style.left = `${Math.round(left)}px`;
+    inp.style.top = `${Math.round(top)}px`;
+    card.appendChild(inp);
 
-      let closed = false;
-      const finish = (save) => {
-        if (closed) return;
-        closed = true;
-        this._closeInline = null;
-        if (save) {
-          const raw = inp.value.trim();
-          this.data[sk] = raw === '' ? null : (Number.isFinite(Number(raw)) && Number(raw) > 0 ? Math.round(Number(raw)) : null);
-          this._syncInputs();
-          this._persist(true);
-          this.renderPlan();
-          this.renderDetails();
-        }
-        inp.remove();
-      };
-      this._closeInline = () => finish(true);
-      inp.addEventListener('pointerdown', (ev) => ev.stopPropagation());
-      inp.addEventListener('keydown', (ev) => {
-        if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
-        else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
-      });
-      inp.addEventListener('blur', () => finish(true));
-      try { inp.focus({ preventScroll: true }); inp.select(); } catch (_) {}
-      return;
-    }
-    const inp = this.wrap.querySelector(`input[data-sk="${sk}"]`);
-    if (!inp) return;
-    inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    let closed = false;
+    const finish = (save) => {
+      if (closed) return;
+      closed = true;
+      this._closeInline = null;
+      if (save) {
+        const raw = inp.value.trim();
+        this.data[sk] = raw === '' ? null : (Number.isFinite(Number(raw)) && Number(raw) > 0 ? Math.round(Number(raw)) : null);
+        this._persist(true);
+        this.renderPlan();
+        this.renderDetails();
+      }
+      inp.remove();
+    };
+    this._closeInline = () => finish(true);
+    inp.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    inp.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
+    });
+    inp.addEventListener('blur', () => finish(true));
     try { inp.focus({ preventScroll: true }); inp.select(); } catch (_) {}
   }
 
   _bind() {
-    this.exclChk?.addEventListener('change', () => {
-      this.showExcluded = Boolean(this.exclChk.checked);
+    this.rotBtn?.addEventListener('click', () => {
+      this.data.rot = ((Number(this.data.rot) || 0) + 90) % 360;
+      this._syncMeta();
+      this._persist(true);
       this.renderPlan();
     });
-    this.flipBtn?.addEventListener('click', () => {
+    this.flipXBtn?.addEventListener('click', () => {
       this.data.flipped = !this.data.flipped;
-      this._syncInputs();
+      this._syncMeta();
       this._persist(true);
       this.render();
-      this.onToast?.(this.data.flipped ? 'Đã lật ngược mặt bằng & mặt đứng' : 'Đã về chiều thuận', false);
+    });
+    this.flipYBtn?.addEventListener('click', () => {
+      this.data.flipY = !this.data.flipY;
+      this._syncMeta();
+      this._persist(true);
+      this.renderPlan();
     });
     const onSvgTap = (e) => {
       const target = e.target.closest('[data-edit-sk]');
@@ -187,36 +196,24 @@ export class MatrixStairPlan {
     this.elevASvg?.addEventListener('click', onSvgTap);
     this.elevBSvg?.addEventListener('click', onSvgTap);
 
-    this.wrap.querySelectorAll('input[data-sk]').forEach((inp) => {
-      inp.addEventListener('input', () => {
-        const k = inp.dataset.sk;
-        const raw = inp.value.trim();
-        this.data[k] = raw === '' ? null : (Number.isFinite(Number(raw)) && Number(raw) > 0 ? Math.round(Number(raw)) : null);
-        this.renderPlan();
-        this.renderDetails();
-      });
-      inp.addEventListener('change', () => this._persist(true));
-    });
-    this.noteInp?.addEventListener('input', () => {
-      this.data.note = this.noteInp.value;
-    });
+    this.noteInp?.addEventListener('input', () => { this.data.note = this.noteInp.value; });
     this.noteInp?.addEventListener('change', () => this._persist(true));
     this.wrap.querySelector('#mxStairResetBtn')?.addEventListener('click', () => {
-      const keepFlip = this.data.flipped;
+      const { flipped, flipY, rot } = this.data;
       this.data = createDefaultStairLanding();
-      this.data.flipped = keepFlip;
-      this._syncInputs();
+      this.data.flipped = flipped;
+      this.data.flipY = flipY;
+      this.data.rot = rot;
+      this._syncMeta();
       this._persist(true);
       this.render();
       this.onToast?.('Đã đặt lại số đo về trống', false);
     });
-    this.wrap.querySelector('#mxStairSaveBtn')?.addEventListener('click', () => {
-      this._persist(false);
-    });
+    this.wrap.querySelector('#mxStairSaveBtn')?.addEventListener('click', () => this._persist(false));
   }
 
   render() {
-    this._syncInputs();
+    this._syncMeta();
     this.renderPlan();
     this.renderDetails();
   }
@@ -233,6 +230,8 @@ export class MatrixStairPlan {
     const st = SPEC.stair;
     const wt = SPEC.wall_t_mm;
     const f = Boolean(this.data.flipped);
+    const fy = Boolean(this.data.flipY);
+    const rot = Number(this.data.rot) || 0;
     const mapX = (x) => (f ? W - x : x);
     const mapRect = (x, w) => (f ? W - (x + w) : x);
     const parts = [];
@@ -249,23 +248,13 @@ export class MatrixStairPlan {
     parts.push(`<text x="${ovX + SPEC.overhang_left_mm / 2}" y="${H / 2 + 70}" text-anchor="middle" fill="#94a3b8" font-size="200">900</text>`);
     parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#0f172a" stroke="#e2e8f0" stroke-width="${wt}"/>`);
 
-    if (this.showExcluded) {
-      for (const z of SPEC.excluded_zones) {
-        const zx = mapRect(z.x, z.w);
-        parts.push(`<rect x="${zx}" y="${z.y}" width="${z.w}" height="${z.h}" fill="rgba(239,68,68,0.12)" stroke="#ef4444" stroke-width="28" stroke-dasharray="120 80"/>`);
-        parts.push(`<line x1="${zx}" y1="${z.y}" x2="${zx + z.w}" y2="${z.y + z.h}" stroke="#ef4444" stroke-width="32"/>`);
-        parts.push(`<line x1="${zx + z.w}" y1="${z.y}" x2="${zx}" y2="${z.y + z.h}" stroke="#ef4444" stroke-width="32"/>`);
-        parts.push(`<text x="${zx + z.w / 2}" y="${z.y + z.h / 2 + 70}" text-anchor="middle" fill="#fca5a5" font-size="185" font-weight="700">${z.label}</text>`);
-      }
-    }
-
     const sy = wt;
     const sh = H - wt - SPEC.corridor_right_mm;
     const landH = st.landing_depth_mm;
     const stX = mapRect(st.x_start, st.width_mm);
     parts.push(`<rect x="${stX}" y="${sy}" width="${st.width_mm}" height="${sh}" fill="rgba(20,184,166,0.10)" stroke="#14b8a6" stroke-width="38"/>`);
     parts.push(`<rect x="${stX}" y="${sy}" width="${st.width_mm}" height="${landH}" fill="rgba(20,184,166,0.34)" stroke="#2dd4bf" stroke-width="36"/>`);
-    parts.push(`<text x="${stX + st.width_mm / 2}" y="${sy + landH / 2 + 75}" text-anchor="middle" fill="#ccfbf1" font-size="210" font-weight="800" data-edit-sk="plan_landing_d_mm" style="cursor:pointer">CN: ${fmt(this.data.plan_landing_d_mm)}</text>`);
+    parts.push(`<text x="${stX + st.width_mm / 2}" y="${sy + landH / 2 + 75}" text-anchor="middle" fill="#ccfbf1" font-size="210" font-weight="800" data-edit-sk="plan_landing_d_mm" style="cursor:pointer">${fmt(this.data.plan_landing_d_mm)}</text>`);
 
     const flY = sy + landH;
     const flH = sh - landH;
@@ -281,16 +270,15 @@ export class MatrixStairPlan {
       parts.push(`<line x1="${leftFlX}" y1="${ty}" x2="${leftFlX + st.flight_w_mm}" y2="${ty}" stroke="#5eead4" stroke-width="20"/>`);
       parts.push(`<line x1="${rightFlX}" y1="${ty}" x2="${rightFlX + rightFlW}" y2="${ty}" stroke="#5eead4" stroke-width="20"/>`);
     }
-    // Red box highlight covering the landing + void + flight A zone up to back wall
     const boxAX = f ? leftFlX : voidX;
     const boxAW = f ? (st.flight_w_mm + st.void_w_mm) : (st.void_w_mm + rightFlW);
     parts.push(`<rect x="${boxAX}" y="${sy}" width="${boxAW}" height="${sh}" fill="rgba(239,68,68,0.12)" stroke="#ef4444" stroke-width="46"/>`);
     parts.push(`<text x="${boxAX + boxAW / 2}" y="${sy + sh + 340}" text-anchor="middle" fill="#fca5a5" font-size="250" font-weight="800">A</text>`);
-    // Amber box highlight for flight B (distinct color from A)
     const boxBX = f ? rightFlX : leftFlX;
     const boxBW = f ? rightFlW : st.flight_w_mm;
     parts.push(`<rect x="${boxBX}" y="${flY}" width="${boxBW}" height="${flH}" fill="rgba(245,158,11,0.16)" stroke="#f59e0b" stroke-width="42"/>`);
     parts.push(`<text x="${boxBX + boxBW / 2}" y="${flY + flH + 340}" text-anchor="middle" fill="#fde68a" font-size="250" font-weight="800">B</text>`);
+
     parts.push(`<text x="${leftFlX + st.flight_w_mm / 2}" y="${flY + flH / 2 + 65}" text-anchor="middle" fill="#ccfbf1" font-size="155" font-weight="700" data-edit-sk="${f ? 'plan_flight_r_mm' : 'plan_flight_l_mm'}" style="cursor:pointer">${fmt(f ? this.data.plan_flight_r_mm : this.data.plan_flight_l_mm)}</text>`);
     parts.push(`<text x="${rightFlX + rightFlW / 2}" y="${flY + flH / 2 + 65}" text-anchor="middle" fill="#ccfbf1" font-size="155" font-weight="700" data-edit-sk="${f ? 'plan_flight_l_mm' : 'plan_flight_r_mm'}" style="cursor:pointer">${fmt(f ? this.data.plan_flight_l_mm : this.data.plan_flight_r_mm)}</text>`);
 
@@ -302,12 +290,16 @@ export class MatrixStairPlan {
     }
 
     parts.push(`<line x1="0" y1="${H + 460}" x2="${W}" y2="${H + 460}" stroke="#94a3b8" stroke-width="28"/>`);
-    parts.push(`<text x="${W / 2}" y="${H + 780}" text-anchor="middle" fill="#e2e8f0" font-size="230" font-weight="700" data-edit-sk="plan_width_mm" style="cursor:pointer">Tổng ${SPEC.total_len_mm} mm • Ô thang: ${fmt(this.data.plan_width_mm)} • Sâu: ${fmt(this.data.plan_depth_mm)}</text>`);
-    const leftRoomX = f ? 13500 : 1900;
-    const rightRoomX = f ? 1900 : 13500;
-    parts.push(`<text x="${leftRoomX}" y="${H / 2 + 90}" text-anchor="middle" fill="#64748b" font-size="240" font-weight="600">${SPEC.left_clear_w_mm} × ${SPEC.left_len_mm}</text>`);
-    parts.push(`<text x="${rightRoomX}" y="${H / 2 + 90}" text-anchor="middle" fill="#64748b" font-size="240" font-weight="600">${SPEC.right_clear_w_mm} × ${SPEC.right_len_mm}</text>`);
+    parts.push(`<text x="${W / 2}" y="${H + 780}" text-anchor="middle" fill="#e2e8f0" font-size="230" font-weight="700" data-edit-sk="plan_width_mm" style="cursor:pointer">${SPEC.total_len_mm} • ${fmt(this.data.plan_width_mm)} • ${fmt(this.data.plan_depth_mm)}</text>`);
+    parts.push(`<text x="${f ? 13500 : 1900}" y="${H / 2 + 90}" text-anchor="middle" fill="#64748b" font-size="240" font-weight="600">${SPEC.left_clear_w_mm} × ${SPEC.left_len_mm}</text>`);
+    parts.push(`<text x="${f ? 1900 : 13500}" y="${H / 2 + 90}" text-anchor="middle" fill="#64748b" font-size="240" font-weight="600">${SPEC.right_clear_w_mm} × ${SPEC.right_len_mm}</text>`);
 
-    this.planSvg.innerHTML = parts.join('');
+    const isVert = rot === 90 || rot === 270;
+    this.planSvg.setAttribute('viewBox', isVert ? '5800 -6600 5000 18900' : '-1200 -700 18900 5000');
+    const cx = W / 2, cy = H / 2;
+    const tf = [];
+    if (rot) tf.push(`rotate(${rot} ${cx} ${cy})`);
+    if (fy) tf.push(`translate(0 ${H}) scale(1 -1)`);
+    this.planSvg.innerHTML = tf.length ? `<g transform="${tf.join(' ')}">${parts.join('')}</g>` : parts.join('');
   }
 }
