@@ -40,7 +40,7 @@ export function compileSideModules(row, targetLen, cosMm, stepDepthMm) {
         if (idx === sized.length - 1) leftover -= Math.floor(leftover / 2);
       }
       const it = sized[idx];
-      if (it.type === 'col') modules.push(createModule('col_single', cosMm, { r1_mm: it.w, r2_mm: 220 }));
+      if (it.type === 'col') modules.push(createModule('col_single', cosMm, { r1_mm: it.w, r2_mm: 220, r3_mm: 220 }));
       else if (it.type === 'door') modules.push(createModule('door', cosMm, { width_mm: it.w, c1_mm: 2200 }));
       else if (it.type === 'win') modules.push(createModule('window', cosMm, { width_mm: it.w, c1_mm: 900, c2_mm: 1400 }));
       else if (it.type === 'wall_step') modules.push(createModule('wall_step', cosMm, { width_mm: it.w, depth_mm: stepDepthMm || DEFAULT_STEP_DEPTH_MM, cos_mm: cosMm }));

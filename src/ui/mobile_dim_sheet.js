@@ -1,4 +1,4 @@
-import { MOBILE_DIM_SHEET_HTML, buildDiffBannerContent, refToggleMeta, renderMultiFieldsHtml, renderPresetsHtml, renderSwingButtonsHtml } from './mobile_dim_presets.js';
+import { MOBILE_DIM_SHEET_HTML, buildDiffBannerContent, handleMultiRefToggleClick, renderMultiFieldsHtml, renderPresetsHtml, renderSwingButtonsHtml } from './mobile_dim_presets.js';
 
 export class MobileDimSheet {
   /** @param {HTMLElement} root @param {{ onApply: (item: any, value: number) => void, onApplyMulti?: (spec: any, values: Record<string, any>) => void, onActiveFieldChange?: (hl: { key: string | null, is_invalid: boolean }) => void, onFocusItem?: (item: any) => void, onClose?: () => void }} opts */
@@ -6,6 +6,7 @@ export class MobileDimSheet {
     this.root = root;
     this.onApply = opts.onApply;
     this.onApplyMulti = opts.onApplyMulti;
+    this.onDeleteMulti = opts.onDeleteMulti;
     this.onActiveFieldChange = opts.onActiveFieldChange;
     this.onFocusItem = opts.onFocusItem;
     this.onClose = opts.onClose;
@@ -13,9 +14,23 @@ export class MobileDimSheet {
     this.idx = -1;
     this.multiSpec = null;
     this.activeFieldKey = null;
+    this._multiDirty = false;
+    this._multiOrigValues = null;
     this.isOpen = false;
     this._mount();
     this._bind();
+    this._bindVisualViewport();
+  }
+
+  _bindVisualViewport() {
+    if (typeof window === 'undefined' || !window.visualViewport) return;
+    const syncKb = () => {
+      const vv = window.visualViewport;
+      const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      this.root.style.setProperty('--kb-offset', `${kb}px`);
+    };
+    window.visualViewport.addEventListener('resize', syncKb);
+    window.visualViewport.addEventListener('scroll', syncKb);
   }
 
   _mount() {
@@ -31,6 +46,7 @@ export class MobileDimSheet {
     this.navSingle = this.root.querySelector('#mdsNavSingle');
     this.navMulti = this.root.querySelector('#mdsNavMulti');
     this.clearTargetBtn = this.root.querySelector('#mdsClearTarget');
+    this.deleteBtn = this.root.querySelector('#mdsDeleteBtn');
     this.prevBtn = this.root.querySelector('#mdsPrev');
   }
 
@@ -58,6 +74,12 @@ export class MobileDimSheet {
   openMulti(spec) {
     if (!spec || !Array.isArray(spec.fields) || spec.fields.length === 0) return;
     this.multiSpec = spec;
+    this._multiDirty = false;
+    this._multiOrigValues = Object.fromEntries(spec.fields.map((f) => [f.key, f.value]));
+    if (spec.swingControl) {
+      this._multiOrigValues.swing_mode = spec.swingControl.value;
+      this._multiOrigValues.swing_dir = spec.swingControl.dirValue || 'in';
+    }
     this.queue = [];
     this.idx = -1;
     this.isOpen = true;
@@ -68,6 +90,8 @@ export class MobileDimSheet {
     this.errEl.hidden = true;
     this.crumbEl.textContent = spec.title;
     this.clearTargetBtn.hidden = !spec.compareTotalMm;
+    this.deleteBtn.hidden = !spec.deleteLabel;
+    if (spec.deleteLabel) this.deleteBtn.textContent = `✕ ${spec.deleteLabel}`;
     if (spec.swingControl) {
       this.swingWrap.innerHTML = renderSwingButtonsHtml(spec.swingControl);
       this.swingWrap.hidden = false;
@@ -104,9 +128,14 @@ export class MobileDimSheet {
     this.presetsEl.innerHTML = renderPresetsHtml(key);
   }
 
-  close() {
+  close(cancel = false) {
+    if (cancel && this.multiSpec && this._multiDirty && this._multiOrigValues) {
+      this.onApplyMulti?.(this.multiSpec, this._multiOrigValues, { skipUndo: true, rollback: true });
+    }
     this.isOpen = false;
     this.multiSpec = null;
+    this._multiDirty = false;
+    this._multiOrigValues = null;
     this.root.classList.remove('open');
     this.errEl.hidden = true;
     this.inputEl.classList.remove('has-err');
@@ -126,11 +155,11 @@ export class MobileDimSheet {
     this.inputEl.classList.remove('has-err');
     this.prevBtn.disabled = this.idx <= 0;
     this._renderMultiPresets(item.presetKey || item.field);
-    const hlKey = item.special === 'room_cos'
+    const hlKey = item.hlKey || (item.special === 'room_cos'
       ? 'room:cos:default_cos_mm'
       : item.special === 'cos_marker'
         ? `cos_marker:${item.markerId}:z_mm`
-        : (item.modId ? `${item.type || 'wall'}:${item.modId}:${item.field}` : null);
+        : (item.modId ? `${item.type || 'wall'}:${item.modId}:${item.field}` : null));
     this.onActiveFieldChange?.({ key: hlKey, is_invalid: false });
     this.onFocusItem?.(item);
     requestAnimationFrame(() => { this.inputEl.focus({ preventScroll: true }); this.inputEl.select(); });
@@ -171,18 +200,24 @@ export class MobileDimSheet {
       values[inp.dataset.key] = Math.round(v);
     }
     this.errEl.hidden = true;
-    this.onApplyMulti?.(this.multiSpec, values);
-    if (shouldClose) this.close();
+    const skipUndo = this._multiDirty;
+    this._multiDirty = false;
+    this._multiOrigValues = null;
+    this.onApplyMulti?.(this.multiSpec, values, { skipUndo });
+    if (shouldClose) this.close(false);
     return true;
   }
 
   _bind() {
-    this.root.querySelector('#mdsClose').addEventListener('click', () => this.close());
+    this.root.querySelector('#mdsClose').addEventListener('click', () => this.close(true));
     this.prevBtn.addEventListener('click', () => this._commitSingle(-1));
     this.root.querySelector('#mdsNext').addEventListener('click', () => this._commitSingle(1));
     this.root.querySelector('#mdsMultiOk').addEventListener('click', () => this._commitMulti(true));
     this.clearTargetBtn.addEventListener('click', () => {
       if (this.multiSpec) { this.onApplyMulti?.(this.multiSpec, { target_total_mm: 0 }); this.close(); }
+    });
+    this.deleteBtn.addEventListener('click', () => {
+      if (this.multiSpec) { const s = this.multiSpec; this.close(false); this.onDeleteMulti?.(s); }
     });
     this.swingWrap.addEventListener('click', (e) => {
       const btn = e.target.closest('.mds-swing-btn');
@@ -201,44 +236,7 @@ export class MobileDimSheet {
       this._renderMultiPresets(mode === 'double' ? 'door_dw' : 'door_w');
     });
     this.multiWrap.addEventListener('click', (e) => {
-      const dirBtn = e.target.closest('.mds-dir-btn');
-      if (dirBtn && this.multiSpec) {
-        const nextAnc = dirBtn.dataset.anchor === 'right' ? 'left' : 'right';
-        dirBtn.dataset.anchor = nextAnc;
-        dirBtn.textContent = nextAnc === 'right' ? '→' : '←';
-        dirBtn.title = nextAnc === 'right' ? 'Đang đo sang tường phải (chạm đổi tường trái)' : 'Đang đo sang tường trái (chạm đổi tường phải)';
-        const field = dirBtn.closest('.mds-field');
-        const lbl = field?.querySelector('.mds-lbl');
-        if (lbl) lbl.textContent = nextAnc === 'right' ? 'Cách tường phải' : 'Cách tường trái';
-        const refBtn = field?.querySelector('.mds-ref-btn');
-        if (refBtn) {
-          refBtn.dataset.anchor = nextAnc;
-          const meta = refToggleMeta('horiz', refBtn.dataset.mode || 'center', nextAnc);
-          refBtn.title = meta.title;
-          refBtn.setAttribute('aria-label', meta.title);
-          refBtn.innerHTML = meta.svg;
-        }
-        this.onApplyMulti?.(this.multiSpec, { anchor: nextAnc });
-        return;
-      }
-      const btn = e.target.closest('.mds-ref-btn');
-      if (!btn || !this.multiSpec) return;
-      const axis = btn.dataset.axis;
-      const cycle = axis === 'horiz' ? ['center', 'left', 'right'] : ['center', 'bottom', 'top'];
-      const cur = btn.dataset.mode || 'center';
-      const next = cycle[(cycle.indexOf(cur) + 1) % cycle.length];
-      btn.dataset.mode = next;
-      const anc = btn.dataset.anchor || 'left';
-      const meta = refToggleMeta(axis, next, anc);
-      btn.title = meta.title;
-      btn.setAttribute('aria-label', meta.title);
-      btn.innerHTML = meta.svg;
-      if (axis === 'horiz') {
-        this.onApplyMulti?.(this.multiSpec, { ref_mode: next });
-      } else {
-        const rk = btn.dataset.refkey || 'z_ref_mode';
-        this.onApplyMulti?.(this.multiSpec, { [rk]: next });
-      }
+      handleMultiRefToggleClick(e, this.multiSpec, this.onApplyMulti);
     });
     this.multiWrap.addEventListener('focusin', (e) => {
       const inp = e.target.closest('.mds-m-inp');
@@ -259,12 +257,14 @@ export class MobileDimSheet {
       this.onActiveFieldChange?.({ key: inp.dataset.hl || null, is_invalid: !valid });
       if (valid) {
         this.errEl.hidden = true;
-        this.onApplyMulti?.(this.multiSpec, { [inp.dataset.key]: Math.round(v) }, { skipUndo: true });
+        const skipUndo = this._multiDirty;
+        this._multiDirty = true;
+        this.onApplyMulti?.(this.multiSpec, { [inp.dataset.key]: Math.round(v) }, { skipUndo });
       }
     });
     this.multiWrap.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); this._commitMulti(true); }
-      else if (e.key === 'Escape') this.close();
+      else if (e.key === 'Escape') this.close(true);
     });
     this.root.querySelector('#mdsMinus').addEventListener('click', () => { this.inputEl.value = String(Math.max(10, (Number(this.inputEl.value) || 0) - 50)); this._commitSingle(0); });
     this.root.querySelector('#mdsPlus').addEventListener('click', () => { this.inputEl.value = String((Number(this.inputEl.value) || 0) + 50); this._commitSingle(0); });

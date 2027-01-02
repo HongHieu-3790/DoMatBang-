@@ -13,7 +13,7 @@ export const SHEET_PRESETS = {
 export function presetsFor(key) {
   if (key === 'door_dw') return SHEET_PRESETS.door_double;
   if (key === 'win_w') return SHEET_PRESETS.window;
-  if (key === 'r1_mm' || key === 'r2_mm') return SHEET_PRESETS.column;
+  if (key === 'r1_mm' || key === 'r2_mm' || key === 'r3_mm') return SHEET_PRESETS.column;
   if (key === 'beam_w') return SHEET_PRESETS.beam_w;
   if (key === 'beam_h') return SHEET_PRESETS.beam_h;
   if (key === 'curtain_w') return SHEET_PRESETS.curtain_w;
@@ -45,6 +45,7 @@ export const MOBILE_DIM_SHEET_HTML = `
   </div>
   <div class="mds-nav" id="mdsNavMulti" hidden>
     <button type="button" class="mds-nav-btn" id="mdsClearTarget" hidden>Xóa đối chiếu</button>
+    <button type="button" class="mds-nav-btn isb-del" id="mdsDeleteBtn" hidden>✕ Xóa</button>
     <button type="button" class="mds-nav-btn mds-next" id="mdsMultiOk">Lưu & Đóng ✓</button>
   </div>`;
 
@@ -135,4 +136,41 @@ export function buildDiffBannerContent(multiSpec, targetVal) {
     };
   }
   return { hidden: false, text: multiSpec.note };
+}
+
+export function handleMultiRefToggleClick(e, multiSpec, onApplyMulti) {
+  const dirBtn = e.target.closest('.mds-dir-btn');
+  if (dirBtn && multiSpec) {
+    const nextAnc = dirBtn.dataset.anchor === 'right' ? 'left' : 'right';
+    dirBtn.dataset.anchor = nextAnc;
+    dirBtn.textContent = nextAnc === 'right' ? '→' : '←';
+    dirBtn.title = nextAnc === 'right' ? 'Đang đo sang tường phải (chạm đổi tường trái)' : 'Đang đo sang tường trái (chạm đổi tường phải)';
+    const field = dirBtn.closest('.mds-field');
+    const lbl = field?.querySelector('.mds-lbl');
+    if (lbl) lbl.textContent = nextAnc === 'right' ? 'Cách tường phải' : 'Cách tường trái';
+    const refBtn = field?.querySelector('.mds-ref-btn');
+    if (refBtn) {
+      refBtn.dataset.anchor = nextAnc;
+      const meta = refToggleMeta('horiz', refBtn.dataset.mode || 'center', nextAnc);
+      refBtn.title = meta.title;
+      refBtn.setAttribute('aria-label', meta.title);
+      refBtn.innerHTML = meta.svg;
+    }
+    onApplyMulti?.(multiSpec, { anchor: nextAnc });
+    return true;
+  }
+  const btn = e.target.closest('.mds-ref-btn');
+  if (!btn || !multiSpec) return false;
+  const axis = btn.dataset.axis;
+  const cycle = axis === 'horiz' ? ['center', 'left', 'right'] : ['center', 'bottom', 'top'];
+  const cur = btn.dataset.mode || 'center';
+  const next = cycle[(cycle.indexOf(cur) + 1) % cycle.length];
+  btn.dataset.mode = next;
+  const meta = refToggleMeta(axis, next, btn.dataset.anchor || 'left');
+  btn.title = meta.title;
+  btn.setAttribute('aria-label', meta.title);
+  btn.innerHTML = meta.svg;
+  if (axis === 'horiz') onApplyMulti?.(multiSpec, { ref_mode: next });
+  else onApplyMulti?.(multiSpec, { [btn.dataset.refkey || 'z_ref_mode']: next });
+  return true;
 }

@@ -1,10 +1,10 @@
-import { compileRoom } from '../logic/compiler.js';
 import { polygonBounds } from '../logic/geometry.js';
-import { validateRoomInvariants } from '../logic/invariants.js';
 import { drawRoomScene } from './canvas_draw.js';
+import { CanvasSceneCache, buildComprehensiveDimQueue } from './canvas_scene_cache.js';
+import { StaticGeometryLayer } from './canvas_static_layer.js';
+import { DynamicOverlayLayer } from './canvas_dynamic_layer.js';
 
 export class CanvasView {
-  /** @param {HTMLCanvasElement} canvas @param {{ store: any, onOpenDimQueue: (queue: any[], startIdx: number) => void, onDirectAction: (hit: any) => void, onCanvasPlace: (wx: number, wy: number, cornerAnchors: any[]) => void, onMoveCos: (id: string, wx: number, wy: number) => void, onStatus: (info: any) => void }} opts */
   constructor(canvas, opts) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
@@ -15,40 +15,149 @@ export class CanvasView {
     this.onMoveCos = opts.onMoveCos;
     this.onStatus = opts.onStatus;
 
+    this.sceneCache = new CanvasSceneCache();
+    this.staticLayer = new StaticGeometryLayer();
+    this.dynamicLayer = new DynamicOverlayLayer();
     this.activeLayer = 'arch';
     this.activeModId = null;
     this.activeHighlight = { key: null, is_invalid: false };
     this.pendingDims = new Map();
+    this.pendingRev = 0;
+    this._rect = null;
     this.hoverId = null;
-    this.armedTool = null; // 'cos' | 'beam' | 'curtain_box' | null
+    this.armedTool = null;
     this.zoom = 1;
     this.pan = { x: 0, y: 0 };
-    this.dirty = true;
-    this.rafId = null;
+    this.dpr = 1;
+    this.dirty = true; this.rafId = null; this.isInteracting = false; this._settleTimer = null; this._lastBufZoom = null; this._lastBufPan = { x: 0, y: 0 };
+    this._layerProxy = {
+      drawOrBlit: (ctx, state, renderOverlayFn) => {
+        const dl = this.dynamicLayer;
+        if (this.isInteracting && dl.buf && dl.sig && this._lastBufZoom) {
+          const { w, h, zoom, pan } = state, k = zoom / this._lastBufZoom, cx = w / 2, cy = h / 2;
+          ctx.drawImage(dl.buf, cx + pan.x - (cx + this._lastBufPan.x) * k, cy + pan.y - (cy + this._lastBufPan.y) * k, w * k, h * k);
+          return { hitTargets: dl.baseHits, cornerAnchors: dl.cornerAnchors };
+        }
+        const out = dl.drawOrBlit(ctx, state, renderOverlayFn);
+        this._lastBufZoom = state.zoom; this._lastBufPan = { x: dl.originPan.x, y: dl.originPan.y };
+        return out;
+      }
+    };
     this.hitTargets = [];
     this.cornerAnchors = [];
     this.lastFrameMs = 0;
+    this._lastStatusSig = '';
     this.pointers = new Map();
     this.pinchCtx = null;
     this.panCtx = null;
     this.tapCtx = null;
     this.cosDragCtx = null;
     this.viewFit = { sc: 0.1, ox: 40, oy: 40 };
+    this._mepCollector = null;
+    this._furnDrawer = null;
+    this._diagDrawer = null;
+    this._crossDimCollector = null;
+    this._mepPromise = null;
+    this._furnPromise = null;
+    this._diagPromise = null;
+    this._crossDimPromise = null;
 
-    this._bindEvents();
     this.resize();
+    if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
+      this._resizeObserver = new ResizeObserver(() => this.resize());
+      this._resizeObserver.observe(this.canvas.parentElement);
+    }
     this.fitView();
     this._schedule();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => { setTimeout(() => { import('./canvas_input.js').then((m) => m.bindCanvasInput(this)); }, 0); });
+    }
   }
 
-  setLayer(layer) { this.activeLayer = layer; this.markDirty(); }
-  setArmedTool(tool) { this.armedTool = tool; this.canvas.style.cursor = tool ? 'crosshair' : 'grab'; this.markDirty(); }
+  ensureLayerReady(layer = this.activeLayer) {
+    if (layer === 'furn') {
+      if (this._furnDrawer) return Promise.resolve();
+      if (!this._furnPromise) {
+        this._furnPromise = import('./canvas_furniture_layer.js').then((m) => {
+          this._furnDrawer = m.drawFurnitureLayer;
+          this.dynamicLayer.invalidate();
+          this.markDirty();
+        });
+      }
+      return this._furnPromise;
+    }
+    if (layer !== 'mep' || this._mepCollector) return Promise.resolve();
+    if (!this._mepPromise) {
+      this._mepPromise = import('./canvas_mep.js').then((m) => {
+        this._mepCollector = m.collectMepWallLabels;
+        this.dynamicLayer.invalidate();
+        this.markDirty();
+      });
+    }
+    return this._mepPromise;
+  }
+
+  _ensureDiagLoaded() {
+    if (this._diagDrawer || this._diagPromise) return;
+    this._diagPromise = import('./canvas_diag.js').then((m) => {
+      this._diagDrawer = m.drawCornerDiags;
+      this.dynamicLayer.invalidate();
+      this.markDirty();
+    });
+  }
+
+  _ensureCrossDimLoaded() {
+    if (this._crossDimCollector || this._crossDimPromise) return;
+    this._crossDimPromise = import('./canvas_cross_dim.js').then((m) => {
+      this._crossDimCollector = m.collectCurtainCrossDimLabels;
+      this.dynamicLayer.invalidate();
+      this.markDirty();
+    });
+  }
+
+  setLayer(layer) {
+    this.activeLayer = layer;
+    this.staticLayer.invalidate();
+    this.dynamicLayer.invalidate();
+    if (layer === 'mep' || layer === 'furn') this.ensureLayerReady(layer);
+    this.markDirty();
+  }
+  setArmedTool(tool) {
+    this.armedTool = tool;
+    this.canvas.style.cursor = tool ? 'crosshair' : 'grab';
+    if (tool === 'diag') this._ensureDiagLoaded();
+    this.markDirty();
+  }
   setActiveHighlight(hl) {
     this.activeHighlight = hl && hl.key ? { key: hl.key, is_invalid: Boolean(hl.is_invalid) } : { key: null, is_invalid: false };
     this.markDirty();
   }
-  setPendingDims(map) { this.pendingDims = map || new Map(); this.markDirty(); }
+  setPendingDims(map, rev = null) {
+    this.pendingDims = map || new Map();
+    if (typeof rev === 'number') this.pendingRev = rev;
+    else this.pendingRev += 1;
+    this.dynamicLayer.invalidate();
+    this.markDirty();
+  }
   markDirty() { this.dirty = true; this._schedule(); }
+
+  touchInteraction(ms = 120) {
+    this.isInteracting = true;
+    if (this._settleTimer !== null) clearTimeout(this._settleTimer);
+    this._settleTimer = setTimeout(() => {
+      this._settleTimer = null;
+      if (this.isInteracting) {
+        this.isInteracting = false;
+        const sl = this.staticLayer;
+        const w = this.cssW || 800, h = this.cssH || 500;
+        if (!sl.sig || !sl.bufZoom || Math.abs(this.zoom - sl.bufZoom) > 1e-4 || Math.abs(this.pan.x - sl.originPan.x) >= w * 0.45 || Math.abs(this.pan.y - sl.originPan.y) >= h * 0.45) {
+          sl.invalidate();
+        }
+        this.dynamicLayer.invalidate();
+        this.markDirty();
+      }
+    }, ms);
+  }
 
   _schedule() {
     if (this.rafId !== null) return;
@@ -60,19 +169,33 @@ export class CanvasView {
 
   resize() {
     const rect = this.canvas.parentElement?.getBoundingClientRect();
-    if (!rect) return;
+    if (!rect || rect.width < 2 || rect.height < 2) return;
+    this._rect = this.canvas.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.canvas.width = Math.max(1, Math.round(rect.width * dpr));
-    this.canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    const nextW = Math.max(1, Math.round(rect.width * dpr));
+    const nextH = Math.max(1, Math.round(rect.height * dpr));
+    if (
+      this.canvas.width === nextW &&
+      this.canvas.height === nextH &&
+      this.dpr === dpr &&
+      Math.abs((this.cssW || 0) - rect.width) < 0.5 &&
+      Math.abs((this.cssH || 0) - rect.height) < 0.5
+    ) return;
+    this.dpr = dpr;
+    this.canvas.width = nextW;
+    this.canvas.height = nextH;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.cssW = rect.width; this.cssH = rect.height;
+    this.staticLayer.invalidate();
+    this.dynamicLayer.invalidate();
     this.markDirty();
   }
 
   fitView() {
     const room = this.store.activeRoom;
     if (!room) return;
-    const b = polygonBounds(compileRoom(room).poly);
+    const cached = this.sceneCache.get(room, this.store.getRoomRevision(room.id));
+    const b = polygonBounds(cached.res.poly);
     const w = this.cssW || 800, h = this.cssH || 500;
     const isMob = w <= 680;
     const maxW = Math.max(120, Math.min(w * (isMob ? 0.46 : 0.50), w - 236));
@@ -80,6 +203,8 @@ export class CanvasView {
     const sc = Math.max(0.012, Math.min(0.30, Math.min(maxW / Math.max(1000, b.w), maxH / Math.max(1000, b.h))));
     this.viewFit = { sc, ox: (w - b.w * sc) / 2 - b.minX * sc, oy: (h - b.h * sc) / 2 - b.minY * sc };
     this.zoom = 1; this.pan = { x: 0, y: 0 };
+    this.staticLayer.invalidate();
+    this.dynamicLayer.invalidate();
     this.markDirty();
   }
   fitViewWithReadableText() { this.fitView(); }
@@ -102,7 +227,8 @@ export class CanvasView {
     const room = this.store.activeRoom;
     if (!room || !item) return;
     this.activeModId = item.modId || null;
-    const seg = compileRoom(room).sideSegments.find((s) => s.id === item.sideId);
+    const cached = this.sceneCache.get(room, this.store.getRoomRevision(room.id));
+    const seg = cached.res.sideSegments.find((s) => s.id === item.sideId);
     if (seg) {
       const [sx, sy] = this.w2s((seg.sx + seg.ex) / 2, (seg.sy + seg.ey) / 2);
       this.pan.x += (this.cssW || 800) / 2 - sx;
@@ -112,27 +238,7 @@ export class CanvasView {
   }
 
   buildDimQueue(room) {
-    const q = [];
-    for (const s of room.wall_sides) {
-      for (const m of s.modules) {
-        if (m.type === 'wall') q.push({ sideId: s.id, sideName: s.name, modId: m.id, type: 'wall', field: 'width_mm', presetKey: 'width_mm', label: 'Tường', value: m.width_mm });
-        else if (m.type === 'door') {
-          q.push({ sideId: s.id, sideName: s.name, modId: m.id, type: 'door', field: 'width_mm', presetKey: 'door_w', label: 'Rộng cửa đi', value: m.width_mm });
-          q.push({ sideId: s.id, sideName: s.name, modId: m.id, type: 'door', field: 'c1_mm', presetKey: 'door_h', label: 'Cao cửa đi C', value: m.c1_mm || 2200 });
-        } else if (m.type === 'window') {
-          q.push({ sideId: s.id, sideName: s.name, modId: m.id, type: 'window', field: 'width_mm', presetKey: 'win_w', label: 'Rộng cửa sổ', value: m.width_mm });
-          q.push({ sideId: s.id, sideName: s.name, modId: m.id, type: 'window', field: 'c1_mm', presetKey: 'win_c1', label: 'Bệ cửa sổ C1', value: m.c1_mm || 900 });
-          q.push({ sideId: s.id, sideName: s.name, modId: m.id, type: 'window', field: 'c2_mm', presetKey: 'win_c2', label: 'Cao cửa sổ C2', value: m.c2_mm || 1400 });
-        } else if (m.type === 'wall_step') {
-          q.push({ sideId: s.id, sideName: s.name, modId: m.id, type: 'wall_step', field: 'width_mm', presetKey: 'step_w', label: 'Giật dài', value: m.width_mm });
-          q.push({ sideId: s.id, sideName: s.name, modId: m.id, type: 'wall_step', field: 'depth_mm', presetKey: 'depth_mm', label: 'Giật sâu', value: m.depth_mm });
-        } else if (m.type === 'col_single') {
-          q.push({ sideId: s.id, sideName: s.name, modId: m.id, type: 'col_single', field: 'r1_mm', presetKey: 'r1_mm', label: 'Cột R1', value: m.r1_mm });
-          q.push({ sideId: s.id, sideName: s.name, modId: m.id, type: 'col_single', field: 'r2_mm', presetKey: 'r2_mm', label: 'Cột R2', value: m.r2_mm });
-        }
-      }
-    }
-    return q;
+    return buildComprehensiveDimQueue(room);
   }
 
   _hitTest(px, py) {
@@ -145,6 +251,31 @@ export class CanvasView {
         best = { ...t, dist };
       }
     }
+    if (!best || best.priority >= 5) {
+      const fgSlop = 12;
+      let fgBest = null;
+      for (const t of this.hitTargets) {
+        const h = t.hit;
+        if (!h || t.priority > 3) continue;
+        if (Math.abs(px - h.cx) > h.half_w + fgSlop || Math.abs(py - h.cy) > h.half_h + fgSlop) continue;
+        const dist = Math.hypot(px - h.cx, py - h.cy);
+        if (!fgBest || t.priority < fgBest.priority || (t.priority === fgBest.priority && dist < fgBest.dist)) {
+          fgBest = { ...t, dist };
+        }
+      }
+      if (fgBest) return fgBest;
+    }
+    if (best) return best;
+    const slop = 14;
+    for (const t of this.hitTargets) {
+      const h = t.hit;
+      if (!h || t.priority > 4) continue;
+      if (Math.abs(px - h.cx) > h.half_w + slop || Math.abs(py - h.cy) > h.half_h + slop) continue;
+      const dist = Math.hypot(px - h.cx, py - h.cy);
+      if (!best || t.priority < best.priority || (t.priority === best.priority && dist < best.dist)) {
+        best = { ...t, dist };
+      }
+    }
     return best;
   }
 
@@ -152,21 +283,63 @@ export class CanvasView {
     const t0 = performance.now();
     const room = this.store.activeRoom;
     if (!room) return;
-    const res = compileRoom(room);
-    const errs = validateRoomInvariants(room);
+    const rev = this.store.getRoomRevision(room.id);
+    const cached = this.sceneCache.get(room, rev);
+    const hatchPattern = this.sceneCache.getHatchPattern(this.ctx);
+
+    if (this.activeLayer === 'mep' && !this._mepCollector) this.ensureLayerReady('mep');
+    if ((room.corner_diags?.length > 0 || this.armedTool === 'diag') && !this._diagDrawer) this._ensureDiagLoaded();
+    if (cached.res.crossDims?.length > 0 && !this._crossDimCollector) this._ensureCrossDimLoaded();
+
+    const cw = this.canvas.clientWidth;
+    const ch = this.canvas.clientHeight;
+    if (cw >= 2 && ch >= 2 && (Math.abs(cw - (this.cssW || 0)) >= 1 || Math.abs(ch - (this.cssH || 0)) >= 1)) {
+      this.resize();
+    }
+
+    const w = this.cssW || 800, h = this.cssH || 500;
+    if (this._lastBufZoom !== null && this.dynamicLayer.sig) {
+      const zoomChanged = Math.abs(this.zoom - this._lastBufZoom) > 1e-4;
+      const panOverflow = Math.abs(this.pan.x - this._lastBufPan.x) >= w * 0.35 || Math.abs(this.pan.y - this._lastBufPan.y) >= h * 0.35;
+      if (zoomChanged || panOverflow) this.touchInteraction(120);
+    }
+
     const drawn = drawRoomScene(this.ctx, {
-      w: this.cssW || 800, h: this.cssH || 500, pan: this.pan, zoom: this.zoom, sc: this.viewFit.sc,
-      activeLayer: this.activeLayer, activeModId: this.activeModId, activeHighlight: this.activeHighlight, pendingDims: this.pendingDims, hoverId: this.hoverId,
-      armedTool: this.armedTool, isMobile: (this.cssW || 800) <= 680,
-      room, res, errs, dimQueue: this.buildDimQueue(room), w2s: (x, y) => this.w2s(x, y)
+      w, h, dpr: this.dpr, pan: this.pan, zoom: this.zoom, sc: this.viewFit.sc,
+      isInteracting: this.isInteracting,
+      activeLayer: this.activeLayer, activeModId: this.activeModId, activeHighlight: this.activeHighlight,
+      pendingDims: this.pendingDims, pendingRev: this.pendingRev, hoverId: this.hoverId, armedTool: this.armedTool,
+      isMobile: w <= 680, roomRev: rev, staticLayer: this.staticLayer, dynamicLayer: this._layerProxy, hatchPattern,
+      room, res: cached.res, errs: cached.errs, errSides: cached.errSides, dimQueue: cached.dimQueue,
+      mepCollector: this._mepCollector, furnDrawer: this._furnDrawer, diagDrawer: this._diagDrawer, crossDimCollector: this._crossDimCollector,
+      w2s: (x, y) => this.w2s(x, y)
     });
     this.hitTargets = drawn.hitTargets;
     this.cornerAnchors = drawn.cornerAnchors;
     this.lastFrameMs = Number((performance.now() - t0).toFixed(2));
-    this.onStatus({ area: res.area_m2, closedErr: res.closedErrorMm, errors: errs, zoom: this.zoom, frameMs: this.lastFrameMs });
+
+    const sig = `${cached.res.area_m2.toFixed(2)}:${cached.errs.length}:${Math.round(this.zoom * 100)}:${Math.round(this.lastFrameMs)}`;
+    if (sig !== this._lastStatusSig) {
+      this._lastStatusSig = sig;
+      this.onStatus({ area: cached.res.area_m2, closedErr: cached.res.closedErrorMm, errors: cached.errs, zoom: this.zoom, frameMs: this.lastFrameMs });
+    }
   }
 
-  zoomBy(factor) { this.zoom = Math.max(0.35, Math.min(5, this.zoom * factor)); this.markDirty(); }
+  zoomBy(factor, anchorX = null, anchorY = null) {
+    const nextZoom = Math.max(0.35, Math.min(5, this.zoom * factor));
+    if (anchorX !== null && anchorY !== null) {
+      const w = this.cssW || 800, h = this.cssH || 500;
+      const u0 = (anchorX - w / 2 - this.pan.x) / this.zoom;
+      const v0 = (anchorY - h / 2 - this.pan.y) / this.zoom;
+      this.zoom = nextZoom;
+      this.pan.x = anchorX - w / 2 - u0 * this.zoom;
+      this.pan.y = anchorY - h / 2 - v0 * this.zoom;
+    } else {
+      this.zoom = nextZoom;
+    }
+    this.touchInteraction(120);
+    this.markDirty();
+  }
 
   _handleTap(tap) {
     const { hit, px, py } = tap;
@@ -180,103 +353,5 @@ export class CanvasView {
     if (!hit) return;
     if (hit.kind === 'dim') return this.onOpenDimQueue(this.buildDimQueue(this.store.activeRoom), hit.qIdx, hit);
     return this.onDirectAction?.(hit);
-  }
-
-  _bindEvents() {
-    window.addEventListener('resize', () => this.resize());
-    this.canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12); }, { passive: false });
-
-    this.canvas.addEventListener('pointerdown', (e) => {
-      const rect = this.canvas.getBoundingClientRect();
-      const px = e.clientX - rect.left, py = e.clientY - rect.top;
-      try { this.canvas.setPointerCapture(e.pointerId); } catch (_) {}
-      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (this.pointers.size >= 2) {
-        const [p0, p1] = [...this.pointers.values()];
-        const mx = (p0.x + p1.x) / 2 - rect.left, my = (p0.y + p1.y) / 2 - rect.top;
-        const w = this.cssW || 800, h = this.cssH || 500;
-        this.pinchCtx = {
-          dist: Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1,
-          zoom: this.zoom,
-          u0: (mx - w / 2 - this.pan.x) / this.zoom,
-          v0: (my - h / 2 - this.pan.y) / this.zoom
-        };
-        this.panCtx = null; this.cosDragCtx = null; this.tapCtx = null; return;
-      }
-      const hit = this._hitTest(px, py);
-      if (!this.armedTool && hit && hit.kind === 'cos_marker') {
-        this.cosDragCtx = { id: hit.id, startX: e.clientX, startY: e.clientY, moved: false, marker: hit.marker };
-        this.tapCtx = null; this.panCtx = null; return;
-      }
-      this.panCtx = { x: e.clientX, y: e.clientY, origPan: { ...this.pan }, dragging: false };
-      this.tapCtx = { hit, px, py, moved: false, pointerId: e.pointerId };
-    });
-
-    this.canvas.addEventListener('pointermove', (e) => {
-      const rect = this.canvas.getBoundingClientRect();
-      const px = e.clientX - rect.left, py = e.clientY - rect.top;
-      if (!this.pointers.has(e.pointerId)) {
-        const hit = this._hitTest(px, py);
-        const nextHover = hit?.kind === 'dim' ? hit.id : null;
-        if (nextHover !== this.hoverId) { this.hoverId = nextHover; this.markDirty(); }
-        this.canvas.style.cursor = this.armedTool ? 'crosshair' : (hit?.cursor || 'grab');
-        return;
-      }
-      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (this.pinchCtx && this.pointers.size >= 2) {
-        const [p0, p1] = [...this.pointers.values()];
-        const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 1;
-        const mx = (p0.x + p1.x) / 2 - rect.left, my = (p0.y + p1.y) / 2 - rect.top;
-        const w = this.cssW || 800, h = this.cssH || 500;
-        this.zoom = Math.max(0.35, Math.min(5, this.pinchCtx.zoom * (dist / this.pinchCtx.dist)));
-        this.pan.x = mx - w / 2 - this.pinchCtx.u0 * this.zoom;
-        this.pan.y = my - h / 2 - this.pinchCtx.v0 * this.zoom;
-        return this.markDirty();
-      }
-      if (this.cosDragCtx) {
-        if (Math.hypot(e.clientX - this.cosDragCtx.startX, e.clientY - this.cosDragCtx.startY) > 6) this.cosDragCtx.moved = true;
-        if (this.cosDragCtx.moved) {
-          const [wx, wy] = this.s2w(px, py);
-          this.onMoveCos?.(this.cosDragCtx.id, Math.round(wx), Math.round(wy));
-        }
-        return;
-      }
-      if (!this.panCtx) return;
-      const dx = e.clientX - this.panCtx.x, dy = e.clientY - this.panCtx.y;
-      if (!this.panCtx.dragging) {
-        if (Math.hypot(dx, dy) < 6) return;
-        this.panCtx.dragging = true;
-        if (this.tapCtx) this.tapCtx.moved = true;
-      }
-      this.pan.x = this.panCtx.origPan.x + dx;
-      this.pan.y = this.panCtx.origPan.y + dy;
-      this.markDirty();
-    });
-
-    const endPtr = (e, isCancel = false) => {
-      if (this.cosDragCtx) {
-        if (!isCancel && !this.cosDragCtx.moved) this.onDirectAction?.({ kind: 'cos_marker', id: this.cosDragCtx.id, marker: this.cosDragCtx.marker });
-        this.cosDragCtx = null;
-      }
-      this.pointers.delete(e.pointerId);
-      if (this.pinchCtx) {
-        if (this.pointers.size < 2) {
-          this.pinchCtx = null;
-          if (this.pointers.size === 1) {
-            const [rem] = this.pointers.values();
-            this.panCtx = { x: rem.x, y: rem.y, origPan: { ...this.pan }, dragging: true };
-          } else this.panCtx = null;
-        }
-        this.tapCtx = null; return;
-      }
-      if (this.pointers.size === 0) {
-        const tap = this.tapCtx;
-        this.tapCtx = null; this.panCtx = null;
-        if (!isCancel && tap && !tap.moved && tap.pointerId === e.pointerId) this._handleTap(tap);
-      }
-    };
-    this.canvas.addEventListener('pointerup', (e) => endPtr(e, false));
-    this.canvas.addEventListener('pointercancel', (e) => endPtr(e, true));
-    this.canvas.addEventListener('lostpointercapture', (e) => endPtr(e, true));
   }
 }

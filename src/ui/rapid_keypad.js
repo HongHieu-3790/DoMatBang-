@@ -4,7 +4,7 @@ function getPresets(field) {
   if (field === 'c1_mm') return RAPID_PRESETS_MM.win_c1;
   if (field === 'c2_mm') return RAPID_PRESETS_MM.win_c2;
   if (field === 'cos_mm') return RAPID_PRESETS_MM.cos;
-  if (field === 'r1_mm' || field === 'r2_mm') return RAPID_PRESETS_MM.col;
+  if (field === 'r1_mm' || field === 'r2_mm' || field === 'r3_mm') return RAPID_PRESETS_MM.col;
   if (field === 'depth_mm') return RAPID_PRESETS_MM.step_d;
   if (field === 'door_h') return RAPID_PRESETS_MM.door_h;
   if (field === 'door_w') return RAPID_PRESETS_MM.door_w;
@@ -13,10 +13,11 @@ function getPresets(field) {
 }
 
 export class RapidKeypad {
-  /** @param {HTMLElement} root @param {{ onApply: (item: any, value: number) => void }} opts */
+  /** @param {HTMLElement} root @param {{ onApply: (item: any, value: number) => void, onCommitScale?: () => void }} opts */
   constructor(root, opts) {
     this.root = root;
     this.onApply = opts.onApply;
+    this.onCommitScale = opts.onCommitScale;
     this.queue = [];
     this.idx = -1;
     this._mount();
@@ -65,11 +66,20 @@ export class RapidKeypad {
     });
   }
 
-  _commitAndStep(step = 1) {
+  _commitAndStep(step = 1, commitScale = false) {
     const item = this.queue[this.idx];
     if (!item) return;
     const v = Number(this.inp.value);
-    if (Number.isFinite(v)) this.onApply(item, Math.round(v));
+    if (Number.isFinite(v)) {
+      const rounded = Math.round(v);
+      item.value = rounded;
+      this.onApply(item, rounded);
+    }
+    if (commitScale) {
+      this.close();
+      this.onCommitScale?.();
+      return;
+    }
     const nextIdx = this.idx + step;
     if (nextIdx >= 0 && nextIdx < this.queue.length) {
       this.idx = nextIdx;
@@ -89,7 +99,11 @@ export class RapidKeypad {
       this._commitAndStep(1);
     });
     this.inp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        this._commitAndStep(0, true);
+      } else if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey)) {
         e.preventDefault();
         this._commitAndStep(1);
       } else if (e.key === 'Tab' && e.shiftKey) {

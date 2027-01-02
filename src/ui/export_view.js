@@ -1,44 +1,24 @@
 import { SERVICE_PARTNERS } from '../data/catalog.js';
 import { buildYaml3D } from '../logic/compiler.js';
 import { MAX_JSON_KB } from '../state/schema.js';
-import { APP_VERSION, FEEDBACK_WEBHOOK_URL } from '../data/feedback_config.js';
+import { printRoomA4 } from '../adapters/print_a4_adapter.js';
+import { buildRoomDxf } from '../adapters/dxf_adapter.js';
+import { createSignedBackup, verifyBackupChecksum } from '../adapters/json_backup_adapter.js';
+import { RoomPhotoManager } from './photo_drawer.js';
+import { submitCommunityFeedback } from './feedback_form.js';
 
-function safeFileName(name) {
-  return (String(name || 'mat-bang').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mat-bang') + '.json';
-}
-
-function compressImageToBase64(file, maxSide = 1280, quality = 0.78) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Không đọc được ảnh'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('File ảnh không hợp lệ'));
-      img.onload = () => {
-        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL('image/jpeg', quality);
-        resolve({ base64: dataUrl.split(',')[1] || '', mime: 'image/jpeg', name: (file.name || 'anh.jpg').replace(/\.[^.]+$/, '') + '.jpg', kb: Math.round((dataUrl.length * 0.75) / 1024) });
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
+function safeStem(name) {
+  return String(name || 'mat-bang').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'mat-bang';
 }
 
 export class ExportView {
-  /** @param {HTMLElement} root @param {{ store: any, onToast: (msg: string, err?: boolean) => void, onImported: () => void }} opts */
   constructor(root, opts) {
     this.root = root;
     this.store = opts.store;
     this.onToast = opts.onToast;
     this.onImported = opts.onImported;
     this._mount();
+    this.photos = new RoomPhotoManager(this.root.querySelector('#exPhotoGrid'), this.root.querySelector('#exPhotoInfo'), this.store, this.onToast);
     this._bind();
   }
 
@@ -56,8 +36,17 @@ export class ExportView {
           <input id="exNote" placeholder="Ghi chú hiện trạng">
         </div>
         <div class="card">
-          <h3>Xuất / Nhập JSON Zalo (Schema v1.1)</h3>
-          <div id="exSizeInfo" style="font-size:12px;color:#94a3b8;font-family:var(--mono)">—</div>
+          <h3>In A4 &amp; Xuất CAD / 3D (1:1 mm)</h3>
+          <div style="font-size:12px;color:#cbd5e1">Bản in vector tự fit 1 trang A4 (0 đè chữ) • DXF tách đủ 9 layer CAD chuẩn mm.</div>
+          <div class="btn-row">
+            <button type="button" class="btn-primary" id="exPrintA4">🖨 In 1 trang A4</button>
+            <button type="button" class="btn-ghost" id="exDownloadDxf">📐 Xuất .dxf CAD</button>
+            <a class="btn-ghost" href="./downloads/HH_FloorPlan_Importer_v1.0.1.rbz" download="HH_FloorPlan_Importer_v1.0.1.rbz" style="text-decoration:none;display:inline-flex;align-items:center;">⬇ Plugin SU .rbz</a>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Xuất / Nhập JSON Zalo (Checksum SHA-256)</h3>
+          <div id="exSizeInfo" style="font-size:12px;color:#cbd5e1;font-family:var(--mono)">—</div>
           <div class="btn-row">
             <button type="button" class="btn-primary" id="exDownloadAll">Tải cả công trình</button>
             <button type="button" class="btn-ghost" id="exDownloadRoom">Tải phòng này</button>
@@ -66,11 +55,13 @@ export class ExportView {
           </div>
         </div>
         <div class="card">
-          <h3>Plugin SketchUp (Nhập JSON → 3D)</h3>
-          <div style="font-size:12px;color:#94a3b8">Bản v1.0.1 (32 KB) • Kéo thả file .json dựng 3D ngay (góc khuyết vuông, dim mặt tường, Tag chuẩn HH). Cài qua Extensions → Extension Manager.</div>
+          <h3>Ảnh hiện trạng phòng (Offline IndexedDB)</h3>
+          <div id="exPhotoInfo" style="font-size:12px;color:#cbd5e1;font-family:var(--mono)">—</div>
           <div class="btn-row">
-            <a class="btn-primary" href="./downloads/HH_FloorPlan_Importer_v1.0.1.rbz" download="HH_FloorPlan_Importer_v1.0.1.rbz" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">Tải Plugin SU (.rbz)</a>
+            <button type="button" class="btn-primary" id="exPhotoPick">📷 Thêm ảnh hiện trạng</button>
+            <input type="file" id="exPhotoInput" accept="image/*" multiple style="display:none">
           </div>
+          <div class="photo-grid" id="exPhotoGrid"></div>
         </div>
         <div class="card">
           <h3>Prompt YAML xem 3D AI</h3>
@@ -98,16 +89,14 @@ export class ExportView {
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <input type="file" id="fbImage" accept="image/*" style="display:none">
             <button type="button" class="btn-ghost" id="fbPickImgBtn">Đính kèm ảnh</button>
-            <span id="fbImgInfo" style="font-size:12px;color:#94a3b8"></span>
+            <span id="fbImgInfo" style="font-size:12px;color:#cbd5e1"></span>
             <button type="button" class="btn-ghost" id="fbClearImgBtn" style="display:none;padding:4px 8px;color:#f87171;">×</button>
           </div>
-          <div class="btn-row">
-            <button type="button" class="btn-primary" id="fbSendBtn">Gửi góp ý</button>
-          </div>
-          <div id="fbStatus" style="font-size:12px;color:#94a3b8"></div>
+          <div class="btn-row"><button type="button" class="btn-primary" id="fbSendBtn">Gửi góp ý</button></div>
+          <div id="fbStatus" style="font-size:12px;color:#cbd5e1"></div>
         </div>
         <div class="card">
-          <h3>Dịch vụ & Đối tác khu vực</h3>
+          <h3>Dịch vụ &amp; Đối tác khu vực</h3>
           ${SERVICE_PARTNERS.map((p) => `<div class="partner-item"><strong>${p.title}</strong><span>${p.desc}</span></div>`).join('')}
         </div>
       </div>`;
@@ -117,11 +106,15 @@ export class ExportView {
     const doc = this.store.doc;
     const room = this.store.activeRoom;
     if (!room) return;
-    this.root.querySelector('#exProjName').value = doc.project.name || '';
-    this.root.querySelector('#exRoomName').value = room.name || '';
-    this.root.querySelector('#exSurveyor').value = doc.project.surveyor || '';
-    this.root.querySelector('#exAddress').value = doc.project.address || '';
-    this.root.querySelector('#exNote').value = room.note || '';
+    const setIfIdle = (sel, val) => {
+      const el = this.root.querySelector(sel);
+      if (el && document.activeElement !== el) el.value = val;
+    };
+    setIfIdle('#exProjName', doc.project.name || '');
+    setIfIdle('#exRoomName', room.name || '');
+    setIfIdle('#exSurveyor', doc.project.surveyor || '');
+    setIfIdle('#exAddress', doc.project.address || '');
+    setIfIdle('#exNote', room.note || '');
 
     const kbAll = this.store.jsonSizeKB(false);
     const kbRoom = this.store.jsonSizeKB(true);
@@ -131,55 +124,79 @@ export class ExportView {
       camera: this.root.querySelector('#exCam').value,
       style: this.root.querySelector('#exStyle').value
     });
+    this.photos.refresh();
   }
 
-  _download(payload, label) {
-    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+  _downloadText(text, fileName, mime = 'application/json') {
+    const blob = new Blob([text], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = safeFileName(label);
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
-    this.onToast(`Đã tải ${a.download} (${(blob.size / 1024).toFixed(1)} KB)`);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    this.onToast(`Đã tải ${fileName} (${(blob.size / 1024).toFixed(1)} KB)`);
   }
 
   _bind() {
     const bindInput = (sel, apply) => {
-      this.root.querySelector(sel).addEventListener('input', (e) => {
-        apply(e.target.value);
-        this.store.scheduleSave();
-      });
+      this.root.querySelector(sel).addEventListener('input', (e) => { apply(e.target.value); this.store.scheduleSave(); });
     };
     bindInput('#exProjName', (v) => { this.store.doc.project.name = v; });
-    bindInput('#exRoomName', (v) => { this.store.renameRoom(this.store.doc.active_room_id, v); });
+    const roomInp = this.root.querySelector('#exRoomName');
+    roomInp.addEventListener('input', (e) => this.store.renameRoom(this.store.doc.active_room_id, e.target.value, { silent: true }));
+    roomInp.addEventListener('blur', (e) => this.store.renameRoom(this.store.doc.active_room_id, e.target.value, { silent: false }));
     bindInput('#exSurveyor', (v) => { this.store.doc.project.surveyor = v; });
     bindInput('#exAddress', (v) => { this.store.doc.project.address = v; });
     bindInput('#exNote', (v) => { if (this.store.activeRoom) this.store.activeRoom.note = v; });
 
     this.root.querySelector('#exCam').addEventListener('change', () => this.refresh());
     this.root.querySelector('#exStyle').addEventListener('change', () => this.refresh());
-    this.root.querySelector('#exDownloadAll').addEventListener('click', () => this._download(this.store.doc, this.store.doc.project.name));
-    this.root.querySelector('#exDownloadRoom').addEventListener('click', () => this._download(this.store.activeRoom, this.store.activeRoom?.name));
+    this.root.querySelector('#exPrintA4').addEventListener('click', () => {
+      const host = document.getElementById('printSheetHost');
+      const res = printRoomA4(this.store.doc, this.store.activeRoom, host);
+      if (res) this.onToast(`Sẵn sàng in 1 trang A4 (${res.orientation}, 0 đè chữ)`);
+    });
+    this.root.querySelector('#exDownloadDxf').addEventListener('click', () => {
+      const room = this.store.activeRoom;
+      if (!room) return;
+      const dxf = buildRoomDxf(this.store.doc, room);
+      this._downloadText(dxf, `${safeStem(room.name)}.dxf`, 'application/dxf');
+    });
+    this.root.querySelector('#exDownloadAll').addEventListener('click', async () => {
+      const signed = await createSignedBackup(this.store.prepareExportDoc(false));
+      this._downloadText(JSON.stringify(signed), `${safeStem(this.store.doc.project.name)}.json`);
+    });
+    this.root.querySelector('#exDownloadRoom').addEventListener('click', async () => {
+      const signed = await createSignedBackup(this.store.prepareExportDoc(true));
+      this._downloadText(JSON.stringify(signed), `${safeStem(this.store.activeRoom?.name)}.json`);
+    });
     this.root.querySelector('#exImportBtn').addEventListener('click', () => this.root.querySelector('#exImportFile').click());
     this.root.querySelector('#exImportFile').addEventListener('change', (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
       const rd = new FileReader();
-      rd.onload = () => {
+      rd.onload = async () => {
         try {
           const parsed = JSON.parse(String(rd.result));
-          const res = this.store.importDoc(parsed);
+          const chk = await verifyBackupChecksum(parsed);
+          if (!chk.ok) return this.onToast(chk.error.message, true);
+          const res = this.store.importDoc(chk.data);
           if (!res.ok) return this.onToast(res.error.message, true);
-          this.onToast(`Đã nạp ${f.name} (${this.store.doc.rooms.length} phòng)`);
+          this.onToast(`Đã nạp ${f.name} (${this.store.doc.rooms.length} phòng${chk.verified ? ' • Checksum ✓' : ''})`);
           this.onImported();
         } catch (err) {
           this.onToast(`Lỗi đọc JSON: ${err.message}`, true);
         }
       };
       rd.readAsText(f);
+      e.target.value = '';
+    });
+    this.root.querySelector('#exPhotoPick').addEventListener('click', () => this.root.querySelector('#exPhotoInput').click());
+    this.root.querySelector('#exPhotoInput').addEventListener('change', (e) => {
+      if (e.target.files?.length) this.photos.addFiles(e.target.files);
       e.target.value = '';
     });
     this.root.querySelector('#exCopyYaml').addEventListener('click', async () => {
@@ -201,54 +218,6 @@ export class ExportView {
       this.root.querySelector('#fbImgInfo').textContent = '';
       this.root.querySelector('#fbClearImgBtn').style.display = 'none';
     });
-    this.root.querySelector('#fbSendBtn').addEventListener('click', () => this._submitFeedback());
-  }
-
-  async _submitFeedback() {
-    const name = this.root.querySelector('#fbName').value.trim();
-    const category = this.root.querySelector('#fbCat').value;
-    const msgEl = this.root.querySelector('#fbMsg');
-    const message = msgEl.value.trim();
-    const imgInput = this.root.querySelector('#fbImage');
-    const imgFile = imgInput.files?.[0] || null;
-    const statusEl = this.root.querySelector('#fbStatus');
-    const btn = this.root.querySelector('#fbSendBtn');
-    if (!message && !imgFile) {
-      statusEl.textContent = 'Vui lòng nhập nội dung góp ý hoặc đính kèm ảnh.';
-      return this.onToast('Vui lòng nhập nội dung góp ý', true);
-    }
-    const payload = { version: APP_VERSION, name, category, message, userAgent: navigator.userAgent, ts: new Date().toISOString() };
-    btn.disabled = true;
-    try {
-      if (imgFile) {
-        statusEl.textContent = 'Đang nén ảnh...';
-        const img = await compressImageToBase64(imgFile);
-        payload.imageData = img.base64;
-        payload.imageMime = img.mime;
-        payload.imageName = img.name;
-      }
-      if (FEEDBACK_WEBHOOK_URL) {
-        statusEl.textContent = 'Đang gửi góp ý...';
-        await fetch(FEEDBACK_WEBHOOK_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-        statusEl.textContent = 'Đã gửi góp ý lên hệ thống. Cảm ơn bạn!';
-        this.onToast('Đã gửi góp ý thành công');
-      } else {
-        const key = 'dmb_feedback_queue';
-        const prev = JSON.parse(localStorage.getItem(key) || '[]');
-        prev.push(payload);
-        localStorage.setItem(key, JSON.stringify(prev));
-        statusEl.textContent = `Đã lưu tạm (${prev.length} mục trên máy) — gắn URL Google Sheet để đồng bộ tự động.`;
-        this.onToast('Đã lưu góp ý');
-      }
-      msgEl.value = '';
-      imgInput.value = '';
-      this.root.querySelector('#fbImgInfo').textContent = '';
-      this.root.querySelector('#fbClearImgBtn').style.display = 'none';
-    } catch (err) {
-      statusEl.textContent = 'Gửi thất bại, vui lòng thử lại sau.';
-      this.onToast('Không gửi được góp ý', true);
-    } finally {
-      btn.disabled = false;
-    }
+    this.root.querySelector('#fbSendBtn').addEventListener('click', () => submitCommunityFeedback(this.root, this.onToast));
   }
 }

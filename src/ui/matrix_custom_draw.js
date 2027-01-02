@@ -8,7 +8,11 @@ export function buildCustomDrawHtml() {
     <div class="mx-custom-wrap" id="mxCustomWrap" hidden>
       <div class="mx-custom-hint" id="mxCustomHint">Chạm lưới để vẽ nhanh (mặc định khóa vuông góc 90°) hoặc bấm công cụ dựng sẵn bên dưới.</div>
       <div class="mx-custom-stage">
-        <svg id="mxCustomSvg" class="mx-custom-svg" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid meet"></svg>
+        <svg id="mxCustomSvg" class="mx-custom-svg" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid meet">
+          <g id="mxCdGrid"></g>
+          <g id="mxCdScene"></g>
+          <g id="mxCdPreview"></g>
+        </svg>
       </div>
       <div class="mx-custom-tools" role="toolbar" aria-label="Công cụ vẽ nhanh">
         <button type="button" class="mx-tool active" data-cdtool="ortho" title="Khóa vuông góc 90°" aria-label="Vuông góc"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19h14M12 19V5M12 15h4v4"/></svg></button>
@@ -44,6 +48,11 @@ export class MatrixCustomDraw {
     this.closed = false;
     this.tool = 'ortho';
     this.rectStart = null;
+    this._previewRaf = null;
+    this.gridLayer = this.svg.querySelector('#mxCdGrid');
+    this.sceneLayer = this.svg.querySelector('#mxCdScene');
+    this.previewLayer = this.svg.querySelector('#mxCdPreview');
+    if (this.gridLayer) this.gridLayer.innerHTML = this._gridMarkup();
     this._bind();
     this.render();
   }
@@ -90,13 +99,24 @@ export class MatrixCustomDraw {
     this.render();
   }
 
+  _schedulePreview() {
+    if (this._previewRaf !== null) return;
+    this._previewRaf = requestAnimationFrame(() => {
+      this._previewRaf = null;
+      this._renderPreview();
+    });
+  }
+
   _bind() {
     this.svg.addEventListener('pointermove', (e) => {
       if (this.closed) return;
       this.hoverPt = this._clientToWorld(e);
-      this.render();
+      this._schedulePreview();
     });
-    this.svg.addEventListener('pointerleave', () => { this.hoverPt = null; this.render(); });
+    this.svg.addEventListener('pointerleave', () => {
+      this.hoverPt = null;
+      this._schedulePreview();
+    });
     this.svg.addEventListener('pointerdown', (e) => {
       const p = this._clientToWorld(e);
       if (this.tool === 'rect') {
@@ -171,6 +191,28 @@ export class MatrixCustomDraw {
     return lines;
   }
 
+  _renderPreview() {
+    let preview = '';
+    if (this.tool === 'rect' && this.rectStart && this.hoverPt) {
+      const [x1, y1] = this.rectStart, [x2, y2] = this.hoverPt;
+      const lx = Math.min(x1, x2), ty = Math.min(y1, y2);
+      const w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
+      if (w >= GRID_MM && h >= GRID_MM) {
+        preview = `<rect x="${lx}" y="${ty}" width="${w}" height="${h}" fill="rgba(245,158,11,0.14)" stroke="#f59e0b" stroke-width="32" stroke-dasharray="90 70"/>` +
+          `<text x="${lx + w / 2}" y="${ty + h / 2}" text-anchor="middle" fill="#fde68a" font-size="160" font-weight="700">${w} × ${h} mm</text>`;
+      }
+    } else if (!this.closed && this.pts.length > 0 && this.hoverPt) {
+      const [lx, ly] = this.pts[this.pts.length - 1], [hx, hy] = this.hoverPt;
+      const len = Math.round(Math.hypot(hx - lx, hy - ly));
+      if (len >= GRID_MM) {
+        preview = `<line x1="${lx}" y1="${ly}" x2="${hx}" y2="${hy}" stroke="#f59e0b" stroke-width="30" stroke-dasharray="90 70"/>` +
+          `<text x="${(lx + hx) / 2}" y="${(ly + hy) / 2 - 120}" text-anchor="middle" fill="#fde68a" font-size="145" font-weight="700">${len}mm</text>`;
+      }
+    }
+    const cursor = !this.closed && this.hoverPt ? `<circle cx="${this.hoverPt[0]}" cy="${this.hoverPt[1]}" r="75" fill="rgba(245,158,11,0.45)" stroke="#f59e0b" stroke-width="18"/>` : '';
+    if (this.previewLayer) this.previewLayer.innerHTML = `${preview}${cursor}`;
+  }
+
   render() {
     const segCount = this.closed ? this.pts.length : Math.max(0, this.pts.length - 1);
     const pstr = this.pts.map(([x, y]) => `${x},${y}`).join(' ');
@@ -192,29 +234,11 @@ export class MatrixCustomDraw {
       labels += `<g transform="translate(${lx.toFixed(0)},${ly.toFixed(0)})" pointer-events="none"><rect x="-360" y="-120" width="720" height="240" rx="60" fill="#0f172a" stroke="#14b8a6" stroke-width="14"/><text y="45" text-anchor="middle" fill="#f8fafc" font-size="135" font-weight="700">${WALL_NAMES[i]} ${(len / 1000).toFixed(2)}m</text></g>`;
     }
 
-    let preview = '';
-    if (this.tool === 'rect' && this.rectStart && this.hoverPt) {
-      const [x1, y1] = this.rectStart, [x2, y2] = this.hoverPt;
-      const lx = Math.min(x1, x2), ty = Math.min(y1, y2);
-      const w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
-      if (w >= GRID_MM && h >= GRID_MM) {
-        preview = `<rect x="${lx}" y="${ty}" width="${w}" height="${h}" fill="rgba(245,158,11,0.14)" stroke="#f59e0b" stroke-width="32" stroke-dasharray="90 70"/>` +
-          `<text x="${lx + w / 2}" y="${ty + h / 2}" text-anchor="middle" fill="#fde68a" font-size="160" font-weight="700">${w} × ${h} mm</text>`;
-      }
-    } else if (!this.closed && this.pts.length > 0 && this.hoverPt) {
-      const [lx, ly] = this.pts[this.pts.length - 1], [hx, hy] = this.hoverPt;
-      const len = Math.round(Math.hypot(hx - lx, hy - ly));
-      if (len >= GRID_MM) {
-        preview = `<line x1="${lx}" y1="${ly}" x2="${hx}" y2="${hy}" stroke="#f59e0b" stroke-width="30" stroke-dasharray="90 70"/>` +
-          `<text x="${(lx + hx) / 2}" y="${(ly + hy) / 2 - 120}" text-anchor="middle" fill="#fde68a" font-size="145" font-weight="700">${len}mm</text>`;
-      }
-    }
-
     const dots = this.pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i === 0 ? 105 : 80}" fill="${i === 0 ? '#f59e0b' : '#14b8a6'}" stroke="#0f172a" stroke-width="24"/>`).join('');
     const rectDot = this.rectStart ? `<circle cx="${this.rectStart[0]}" cy="${this.rectStart[1]}" r="105" fill="#f59e0b" stroke="#0f172a" stroke-width="24"/>` : '';
-    const cursor = !this.closed && this.hoverPt ? `<circle cx="${this.hoverPt[0]}" cy="${this.hoverPt[1]}" r="75" fill="rgba(245,158,11,0.45)" stroke="#f59e0b" stroke-width="18"/>` : '';
 
-    this.svg.innerHTML = `${this._gridMarkup()}${shape}${preview}${labels}${dots}${rectDot}${cursor}`;
+    if (this.sceneLayer) this.sceneLayer.innerHTML = `${shape}${labels}${dots}${rectDot}`;
+    this._renderPreview();
     this.closeBtn.textContent = this.closed ? 'Mở hở' : 'Đóng kín';
     this.applyBtn.disabled = this.pts.length < 2;
     this.hint.textContent = this.tool === 'rect'

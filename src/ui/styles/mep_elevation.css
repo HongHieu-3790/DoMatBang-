@@ -1,0 +1,276 @@
+/* MEP Wall Elevations split pane inside #viewDraw when activeLayer === 'mep' */
+#viewDraw.mep-split {
+  display: flex;
+  flex-direction: row;
+}
+#viewDraw.mep-split .canvas-wrap {
+  flex: 0 0 34%;
+  min-width: 260px;
+  max-width: 420px;
+  border-right: 1px solid var(--border);
+}
+#viewDraw.mep-split.mep-plan-hidden .canvas-wrap {
+  display: none;
+}
+
+@media (max-width: 779px) {
+  #viewDraw.mep-split {
+    flex-direction: column;
+  }
+  #viewDraw.mep-split .canvas-wrap {
+    flex: 0 0 32%;
+    min-width: 0;
+    max-width: none;
+    min-height: 190px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+.mep-elev-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f1f5f9;
+  color: #0f172a;
+  position: relative;
+  overflow: hidden;
+}
+.mep-elev-pane[hidden] {
+  display: none !important;
+}
+
+.mev-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.mev-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.mev-tool,
+.mev-wtab,
+.mev-plan-btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mev-tool:hover,
+.mev-wtab:hover,
+.mev-plan-btn:hover {
+  border-color: #64748b;
+}
+.mev-tool.active[data-mev-arm="socket"] {
+  background: #5b21b6;
+  border-color: #a78bfa;
+  color: #ffffff;
+}
+.mev-tool.active[data-mev-arm="switch"] {
+  background: #92400e;
+  border-color: #fbbf24;
+  color: #ffffff;
+}
+.mev-tool.active[data-mev-arm="plumbing"] {
+  background: #1d4ed8;
+  border-color: #93c5fd;
+  color: #ffffff;
+}
+.mev-tool.active[data-mev-arm="ac_unit"] {
+  background: #0369a1;
+  border-color: #7dd3fc;
+  color: #ffffff;
+}
+.mev-tool-done {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #042f2e;
+}
+.mev-tool-done[hidden] {
+  display: none;
+}
+.mev-wtab.active {
+  background: rgba(20, 184, 166, 0.22);
+  border-color: var(--accent);
+  color: #5eead4;
+}
+.mev-plan-btn.active {
+  border-color: var(--accent);
+  color: #5eead4;
+}
+
+.mev-hint {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #e2e8f0;
+  color: #334155;
+  border-bottom: 1px solid #cbd5e1;
+  flex-shrink: 0;
+}
+.mev-hint.is-armed {
+  background: #fef3c7;
+  color: #78350f;
+  border-bottom-color: #f59e0b;
+}
+
+.mev-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  padding: 10px;
+}
+
+.mev-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+.mev-grid.is-single {
+  grid-template-columns: 1fr;
+}
+
+.mev-card {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.mev-card.is-hi {
+  border-color: #0d9488;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.35), 0 4px 14px rgba(15, 23, 42, 0.12);
+}
+
+.mev-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+.mev-card-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.mev-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.mev-dims {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  white-space: nowrap;
+}
+.mev-count {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ede9fe;
+  color: #5b21b6;
+  white-space: nowrap;
+}
+.mev-zoom-btn {
+  min-height: 26px;
+  min-width: 28px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mev-zoom-btn:hover {
+  border-color: #0d9488;
+  color: #0f766e;
+}
+
+.mev-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.mev-svg.is-armed {
+  cursor: crosshair;
+}
+.mev-svg .mev-pill {
+  cursor: pointer;
+}
+.mev-svg .mev-pill:hover rect {
+  stroke-width: 2;
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.2));
+}
+.mev-svg .mev-drag {
+  cursor: grab;
+}
+.mev-svg .mev-drag:active {
+  cursor: grabbing;
+}
+
+.mev-empty {
+  padding: 24px;
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Compact overrides when embedded inside SketchUp HH 2D-3D */
+[data-hh-embed="1"] .mev-toolbar {
+  padding: 4px 6px;
+  gap: 4px;
+}
+[data-hh-embed="1"] .mev-tool,
+[data-hh-embed="1"] .mev-wtab,
+[data-hh-embed="1"] .mev-plan-btn {
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 11.5px;
+}
+[data-hh-embed="1"] .mev-body {
+  padding: 6px;
+}
+[data-hh-embed="1"] .mev-grid {
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 8px;
+}

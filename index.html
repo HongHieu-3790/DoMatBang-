@@ -2,12 +2,47 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090f1a">
   <title>ĐoMặtBằng — Đo Mặt Bằng Hiện Trạng & Điện Nước (mm)</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./src/ui/styles.css">
+  <link rel="stylesheet" href="./src/ui/styles/tokens.css">
+  <link rel="stylesheet" href="./src/ui/styles/layout.css">
+  <link rel="modulepreload" href="./src/main.js">
+  <link rel="modulepreload" href="./src/state/store.js">
+  <link rel="modulepreload" href="./src/state/schema.js">
+  <link rel="modulepreload" href="./src/state/schema_defaults.js">
+  <link rel="modulepreload" href="./src/state/migrations.js">
+  <link rel="modulepreload" href="./src/state/history_manager.js">
+  <link rel="modulepreload" href="./src/state/store_persistence.js">
+  <link rel="modulepreload" href="./src/version.js">
+  <link rel="modulepreload" href="./src/data/townhouse_stair_helpers.js">
+  <link rel="modulepreload" href="./src/logic/geometry.js">
+  <link rel="modulepreload" href="./src/logic/compiler.js">
+  <link rel="modulepreload" href="./src/logic/compile_cache.js">
+  <link rel="modulepreload" href="./src/logic/compiler_helpers.js">
+  <link rel="modulepreload" href="./src/logic/invariants.js">
+  <link rel="modulepreload" href="./src/logic/module_registry.js">
+  <link rel="modulepreload" href="./src/logic/wall_nodes.js">
+  <link rel="modulepreload" href="./src/logic/wall_column_topo.js">
+  <link rel="modulepreload" href="./src/logic/curtain_cross_dim.js">
+  <link rel="modulepreload" href="./src/logic/raycast_span.js">
+  <link rel="modulepreload" href="./src/logic/diag_solver.js">
+  <link rel="modulepreload" href="./src/logic/door_geom.js">
+  <link rel="modulepreload" href="./src/logic/cad_dim.js">
+  <link rel="modulepreload" href="./src/logic/label_solver_2d.js">
+  <link rel="modulepreload" href="./src/logic/overlay_layout.js">
+  <link rel="modulepreload" href="./src/ui/canvas_view.js">
+  <link rel="modulepreload" href="./src/ui/canvas_draw.js">
+  <link rel="modulepreload" href="./src/ui/canvas_draw_parts.js">
+  <link rel="modulepreload" href="./src/ui/canvas_static_layer.js">
+  <link rel="modulepreload" href="./src/ui/canvas_dynamic_layer.js">
+  <link rel="modulepreload" href="./src/ui/canvas_scene_cache.js">
+  <link rel="modulepreload" href="./src/ui/canvas_primitives.js">
+  <link rel="modulepreload" href="./src/ui/canvas_overlays.js">
+  <link rel="modulepreload" href="./src/ui/chrome.js">
+  <link rel="modulepreload" href="./src/ui/lazy_css.js">
 </head>
 <body>
   <div class="app-shell">
@@ -22,15 +57,19 @@
       <div class="top-actions">
         <button type="button" class="btn-top" id="btnDock" title="Công cụ"><span>＋</span><span class="lbl">Công cụ</span></button>
         <button type="button" class="btn-top" id="btnScale" title="Cập nhật tỉ lệ"><span>⚡</span><span class="lbl">Tỉ lệ</span></button>
-        <button type="button" class="btn-top" id="btnQuickSave" title="Lưu ngay trên trình duyệt để mở lại vẽ tiếp" aria-label="Lưu"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span class="lbl">Lưu</span></button>
-        <button type="button" class="btn-top btn-send" id="btnQuickSend" title="Gửi file JSON (Zalo, iMessage, Drive...)" aria-label="Gửi"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span class="lbl">Gửi</span></button>
+        <button type="button" class="btn-top" id="btnQuickSave" title="Lưu ngay trên trình duyệt để mở lại vẽ tiếp" aria-label="Lưu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg><span class="lbl">Lưu</span></button>
+        <button type="button" class="btn-top btn-send" id="btnQuickSend" title="Gửi file JSON (Zalo, iMessage, Drive...)" aria-label="Gửi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span class="lbl">Gửi</span></button>
         <button type="button" class="btn-top btn-guide" id="btnGuide" title="Hướng dẫn sử dụng &amp; Mindmap" aria-label="Hướng dẫn"><span>?</span><span class="lbl">Hướng dẫn</span></button>
         <button type="button" class="btn-top btn-fb" id="btnFeedback" title="Đóng góp ý kiến cộng đồng" aria-label="Góp ý"><span>💬</span><span class="lbl">Góp ý</span></button>
         <a class="btn-top btn-rbz" id="btnDownloadRbz" href="./downloads/HH_FloorPlan_Importer_v1.0.1.rbz" download="HH_FloorPlan_Importer_v1.0.1.rbz" title="Tải Plugin SketchUp (.rbz)" aria-label="Tải Plugin SU (.rbz)"><span>⬇</span><span class="lbl">SU .rbz</span></a>
-        <button type="button" class="btn-top" id="btnMore" title="Menu phụ">⋯</button>
+        <button type="button" class="btn-top" id="btnMore" title="Menu phụ" aria-label="Menu phụ">⋯</button>
         <div class="more-menu" id="moreMenu">
           <button type="button" id="actRapidWalk">⌨ Nhập nhanh liên hoàn</button>
           <button type="button" id="actAddMidCol">■ Thêm cột giữa (MID)</button>
+          <button type="button" id="actPrintA4">🖨 In 1 trang A4</button>
+          <button type="button" id="actExportDxf">📐 Xuất bản vẽ DXF</button>
+          <button type="button" id="actGuideMore">? Hướng dẫn &amp; Mindmap</button>
+          <a href="./downloads/HH_FloorPlan_Importer_v1.0.1.rbz" download="HH_FloorPlan_Importer_v1.0.1.rbz">⬇ Tải Plugin SketchUp (.rbz)</a>
           <button type="button" id="actReset">↺ Đặt lại mẫu chuẩn</button>
         </div>
       </div>
@@ -40,7 +79,10 @@
 
     <div class="err-banner" id="errBanner">
       <span id="errText">Lỗi hình học</span>
-      <button type="button" class="btn-ghost" id="errFixBtn" style="height:24px;padding:0 8px">Khôi phục</button>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button type="button" class="btn-ghost" id="errConfirmBtn" hidden style="min-height:36px;padding:0 12px;border-color:#22c55e;color:#bbf7d0">Xác nhận độ lệch</button>
+        <button type="button" class="btn-ghost" id="errFixBtn" style="min-height:36px;padding:0 12px">Khôi phục</button>
+      </div>
     </div>
 
     <main class="main-stage">
@@ -48,6 +90,7 @@
         <div class="canvas-wrap">
           <canvas id="mainCanvas"></canvas>
           <div class="status-pill" id="statusPill">—</div>
+          <div class="save-badge" id="saveBadge">✓ Offline</div>
           <div class="quick-tools" id="quickTools">
             <button type="button" class="qt-btn" data-arm="cos" title="Thêm mốc cao độ góc (Cos)">Cos</button>
             <button type="button" class="qt-btn" data-arm="beam" title="Gắn dầm lên tường">Dầm</button>
@@ -57,27 +100,31 @@
           </div>
           <div class="quick-tools" id="mepQuickTools" hidden>
             <button type="button" class="qt-btn" data-arm="socket" title="Chọn rồi chạm tường đặt ổ cắm">Ổ cắm</button>
+            <button type="button" class="qt-btn" data-arm="switch" title="Chọn rồi chạm tường đặt công tắc">Công tắc</button>
             <button type="button" class="qt-btn" data-arm="plumbing" title="Chọn rồi chạm tường đặt ống nước">Ống nước</button>
             <button type="button" class="qt-btn" data-arm="ac_unit" title="Chọn rồi chạm tường đặt điều hòa">Điều hòa</button>
             <button type="button" class="qt-btn qt-done" id="qtMepDone" hidden>Xong</button>
           </div>
+          <div class="quick-tools" id="furnQuickTools" hidden></div>
           <div class="layer-toggle">
             <button type="button" class="active" data-layer="arch">Hiện trạng</button>
             <button type="button" data-layer="mep">Điện nước</button>
+            <button type="button" data-layer="furn">Công năng 2D</button>
           </div>
           <div class="dock" id="dock"></div>
           <div class="rapid-bar" id="rapidBar"></div>
           <div class="canvas-history" role="group" aria-label="Hoàn tác và làm lại">
-            <button type="button" id="btnUndo" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-            <button type="button" id="actRedo" title="Làm lại (Ctrl+Y)" aria-label="Làm lại"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+            <button type="button" id="btnUndo" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+            <button type="button" id="actRedo" title="Làm lại (Ctrl+Y)" aria-label="Làm lại"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
           </div>
           <div class="canvas-zoom">
-            <button type="button" data-czoom="out">−</button>
+            <button type="button" data-czoom="out" aria-label="Thu nhỏ">−</button>
             <span id="canvasZoomVal">100%</span>
-            <button type="button" data-czoom="in">+</button>
+            <button type="button" data-czoom="in" aria-label="Phóng to">+</button>
             <button type="button" data-czoom="fit">Vừa</button>
           </div>
         </div>
+        <div class="mep-elev-pane" id="mepElevPane" hidden></div>
       </section>
       <section class="view" id="viewExport"></section>
     </main>
@@ -89,6 +136,7 @@
     </footer>
   </div>
 
+  <div class="print-sheet-host" id="printSheetHost" aria-hidden="true"></div>
   <div class="modal" id="matrixModal" role="dialog" aria-modal="true" aria-label="Ma trận mặt bằng"></div>
   <div class="modal" id="guideModal" role="dialog" aria-modal="true" aria-label="Hướng dẫn sử dụng và Mindmap"></div>
   <div class="mobile-dim-sheet" id="mobileDimSheet" role="dialog" aria-label="Nhập kích thước"></div>

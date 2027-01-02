@@ -1,4 +1,4 @@
-export const DOOR_SWING_MODES = ['left', 'right', 'double'];
+export const DOOR_SWING_MODES = ['left', 'right', 'double', 'sliding'];
 export const DOOR_SWING_DIRS = ['in', 'out'];
 
 /** @param {string | undefined} mode */
@@ -66,6 +66,38 @@ export function buildDoorCadPrimitives(door, offsetMm, sideGeom) {
         { hinge: pEnd, tip: tipR, radius_mm: half }
       ],
       arcs: [makeArc(pStart, pMid, tipL), makeArc(pEnd, pMid, tipR)]
+    };
+  }
+
+  if (mode === 'sliding') {
+    const trackOff = 22;
+    const panelLen = w * 0.56;
+    const l1Start = [sx + vx * offsetMm + inNx * trackOff, sy + vy * offsetMm + inNy * trackOff];
+    const l1End = [sx + vx * (offsetMm + panelLen) + inNx * trackOff, sy + vy * (offsetMm + panelLen) + inNy * trackOff];
+    const l2Start = [sx + vx * (offsetMm + w * 0.44) - inNx * trackOff, sy + vy * (offsetMm + w * 0.44) - inNy * trackOff];
+    const l2End = [sx + vx * (offsetMm + w) - inNx * trackOff, sy + vy * (offsetMm + w) - inNy * trackOff];
+    const arrowLen = Math.max(120, Math.min(260, w * 0.24));
+    const arrOff = 60;
+    const c1 = offsetMm + w * 0.28;
+    const c2 = offsetMm + w * 0.72;
+    return {
+      swing_mode: 'sliding',
+      swing_dir: dir,
+      leaves: [
+        { hinge: l1Start, tip: l1End, radius_mm: panelLen },
+        { hinge: l2Start, tip: l2End, radius_mm: panelLen }
+      ],
+      arcs: [],
+      slide_arrows: [
+        {
+          start: [sx + vx * (c1 - arrowLen * 0.5) + inNx * arrOff, sy + vy * (c1 - arrowLen * 0.5) + inNy * arrOff],
+          end: [sx + vx * (c1 + arrowLen * 0.5) + inNx * arrOff, sy + vy * (c1 + arrowLen * 0.5) + inNy * arrOff]
+        },
+        {
+          start: [sx + vx * (c2 + arrowLen * 0.5) + inNx * arrOff, sy + vy * (c2 + arrowLen * 0.5) + inNy * arrOff],
+          end: [sx + vx * (c2 - arrowLen * 0.5) + inNx * arrOff, sy + vy * (c2 - arrowLen * 0.5) + inNy * arrOff]
+        }
+      ]
     };
   }
 

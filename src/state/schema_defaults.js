@@ -4,7 +4,7 @@ export function getModuleDefaults(type, cos, defaultStepDepthMm) {
     door:        { width_mm: 900, c1_mm: 2200, swing_mode: 'left', swing_dir: 'in' },
     window:      { width_mm: 1200, c1_mm: 900, c2_mm: 1400 },
     wall_step:   { width_mm: 600, depth_mm: defaultStepDepthMm, cos_mm: cos },
-    col_single:  { r1_mm: 220, r2_mm: 220, cos_mm: cos },
+    col_single:  { r1_mm: 220, r2_mm: 220, r3_mm: 220, cos_mm: cos },
     col_pair:    { r1_mm: 220, gap_mm: 2400, r2_mm: 220, cos_mm: cos },
     socket:      { ref_mode: 'center', z_ref_mode: 'center', anchor: 'left', offset_mm: 900, count: 2, c1_mm: 400, c2_mm: 0, c3_mm: 0, z_mm: 400 },
     switch:      { ref_mode: 'center', z_ref_mode: 'center', anchor: 'left', offset_mm: 200, count: 1, z_mm: 1200 },

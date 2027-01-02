@@ -1,17 +1,19 @@
 import { angleToDir, normalizeAngleDeg, MIN_WALL_LEN_MM, SNAP_STEP_MM } from '../state/schema.js';
 
-/** @param {number} angleDeg */
 export function angleVector(angleDeg) {
-  const rad = (normalizeAngleDeg(angleDeg) * Math.PI) / 180;
+  const a = normalizeAngleDeg(angleDeg);
+  if (Math.abs(a - 0) < 1e-4 || Math.abs(a - 360) < 1e-4) return { x: 1, y: 0 };
+  if (Math.abs(a - 90) < 1e-4) return { x: 0, y: 1 };
+  if (Math.abs(a - 180) < 1e-4) return { x: -1, y: 0 };
+  if (Math.abs(a - 270) < 1e-4) return { x: 0, y: -1 };
+  const rad = (a * Math.PI) / 180;
   return { x: Math.cos(rad), y: Math.sin(rad) };
 }
 
-/** @param {number} v @param {number} step */
 export function snapMm(v, step = SNAP_STEP_MM) {
   return Math.round(v / step) * step;
 }
 
-/** @param {Array<[number, number]>} poly @param {boolean} open */
 export function sidesFromPolygon(poly, open = false) {
   const n = poly.length;
   const count = open ? Math.max(0, n - 1) : n;
@@ -22,7 +24,7 @@ export function sidesFromPolygon(poly, open = false) {
     const dx = p2[0] - p1[0];
     const dy = p2[1] - p1[1];
     const len = Math.max(MIN_WALL_LEN_MM, Math.round(Math.hypot(dx, dy)));
-    const angle_deg = Number(normalizeAngleDeg((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(3));
+    const angle_deg = Number(normalizeAngleDeg((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(4));
     out.push({
       id: `S${i + 1}`,
       name: String.fromCharCode(65 + i),
@@ -34,7 +36,6 @@ export function sidesFromPolygon(poly, open = false) {
   return out;
 }
 
-/** @param {Array<{ angle_deg: number, length_mm: number }>} sides @param {boolean} open */
 export function computePolyFromSides(sides, open = false) {
   const pts = [[0, 0]];
   let x = 0;
@@ -47,10 +48,10 @@ export function computePolyFromSides(sides, open = false) {
     if (open || i < sides.length - 1) pts.push([x, y]);
   }
   if (open) return { pts, closureDx: 0, closureDy: 0, closedErrorMm: 0 };
-  return { pts, closureDx: x, closureDy: y, closedErrorMm: Math.hypot(x, y) };
+  const err = Math.hypot(x, y);
+  return { pts, closureDx: Math.abs(x) < 1e-6 ? 0 : x, closureDy: Math.abs(y) < 1e-6 ? 0 : y, closedErrorMm: err < 1e-6 ? 0 : err };
 }
 
-/** @param {Array<[number, number]>} pts */
 export function polygonSignedArea(pts) {
   let area = 0;
   for (let i = 0; i < pts.length; i++) {
@@ -61,7 +62,6 @@ export function polygonSignedArea(pts) {
   return area / 2;
 }
 
-/** @param {Array<[number, number]>} pts */
 export function polygonBounds(pts) {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const [x, y] of pts) {
@@ -73,7 +73,6 @@ export function polygonBounds(pts) {
   return { minX, minY, maxX, maxY, w: Math.max(0, maxX - minX), h: Math.max(0, maxY - minY) };
 }
 
-/** @param {[number, number]} pt @param {Array<[number, number]>} poly */
 export function pointInPolygon(pt, poly) {
   const [px, py] = pt;
   let inside = false;
@@ -93,7 +92,6 @@ function pointToSegDist(px, py, a, b) {
   return Math.hypot(px - (a[0] + t * vx), py - (a[1] + t * vy));
 }
 
-/** @param {Array<[number, number]>} poly */
 export function findSafeInteriorPoint(poly) {
   if (!poly || poly.length < 3) return [0, 0];
   const b = polygonBounds(poly);
@@ -133,7 +131,6 @@ function segmentsCross(a, b, c, d) {
   return o1 * o2 < -1e-3 && o3 * o4 < -1e-3;
 }
 
-/** @param {Array<[number, number]>} pts */
 export function hasSelfIntersection(pts) {
   const n = pts.length;
   for (let i = 0; i < n; i++) {
@@ -147,12 +144,6 @@ export function hasSelfIntersection(pts) {
   return false;
 }
 
-/**
- * Snapshot-based edge drag that compensates an opposite/parallel edge to keep the polygon closed.
- * @param {Array<{ id: string, name: string, dir: string, angle_deg: number, length_mm: number }>} origSides
- * @param {number} idx
- * @param {number} rawDeltaMm
- */
 export function dragSideWithClosure(origSides, idx, rawDeltaMm, open = false) {
   const sides = origSides.map((s) => Object.assign({}, s));
   const n = sides.length;
@@ -169,11 +160,12 @@ export function dragSideWithClosure(origSides, idx, rawDeltaMm, open = false) {
   let partnerIdx = -1;
   let bestScore = Infinity;
 
+  // Require true anti-parallel wall (within ~1.1 deg, dot < -0.9998) to prevent sloped drift
   for (let i = 0; i < n; i++) {
     if (i === idx) continue;
     const vi = angleVector(sides[i].angle_deg);
     const dot = vt.x * vi.x + vt.y * vi.y;
-    if (dot < -0.92) {
+    if (dot < -0.9998) {
       const dist = Math.min(Math.abs(i - idx), n - Math.abs(i - idx));
       const score = -dist + dot;
       if (score < bestScore) {
@@ -192,16 +184,15 @@ export function dragSideWithClosure(origSides, idx, rawDeltaMm, open = false) {
     return sides;
   }
 
-  // Fallback for sloped/trapezoid sides: shift adjacent end vertex along tangent and recompute angles.
-  const poly = computePolyFromSides(origSides).pts;
+  // Integer-mm vertex shift for sloped/trapezoid sides to eliminate cumulative float drift
+  const poly = computePolyFromSides(origSides).pts.map(([px, py]) => [Math.round(px), Math.round(py)]);
   const pStart = poly[idx];
   const newLen = Math.max(MIN_WALL_LEN_MM, target.length_mm + delta);
   const nextIdx = (idx + 1) % n;
-  poly[nextIdx] = [pStart[0] + vt.x * newLen, pStart[1] + vt.y * newLen];
-  return sidesFromPolygon(poly);
+  poly[nextIdx] = [Math.round(pStart[0] + vt.x * newLen), Math.round(pStart[1] + vt.y * newLen)];
+  return sidesFromPolygon(poly, false);
 }
 
-/** @param {Array<{ id: string, name: string, dir: string, angle_deg: number, length_mm: number }>} sides @param {'rot90'|'flipX'|'flipY'} op @param {boolean} open */
 export function transformSides(sides, op, open = false) {
   const poly = computePolyFromSides(sides, open).pts;
   const transformed = poly.map(([x, y]) => {
@@ -216,7 +207,6 @@ export function transformSides(sides, op, open = false) {
   return sidesFromPolygon(normalized, open);
 }
 
-/** @param {number} len @param {Array<[number, number]>} poly */
 export function closePolyVertices(poly) {
   const b = polygonBounds(poly);
   return poly.map(([x, y]) => [Math.round(x - b.minX), Math.round(y - b.minY)]);

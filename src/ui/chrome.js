@@ -1,13 +1,22 @@
-import { MODULE_CATALOG } from '../data/catalog.js';
+export function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 export function renderRoomTabs(el, store, onToast) {
   const doc = store.doc;
   el.innerHTML = doc.rooms.map((r) => {
     const isAct = r.id === doc.active_room_id;
     const active = isAct ? ' active' : '';
-    const ren = isAct ? `<span class="rtab-ren" data-rename="${r.id}" title="Đổi tên phòng">✎</span>` : '';
-    const del = doc.rooms.length > 1 ? `<span class="rtab-x" data-del="${r.id}" title="Xóa tab">✕</span>` : '';
-    return `<button type="button" class="rtab${active}" data-room="${r.id}"><span class="rtab-name">${r.name}</span>${ren}${del}</button>`;
+    const safeId = escapeHtml(r.id);
+    const safeName = escapeHtml(r.name);
+    const ren = isAct ? `<span class="rtab-ren" data-rename="${safeId}" title="Đổi tên phòng">✎</span>` : '';
+    const del = doc.rooms.length > 1 ? `<span class="rtab-x" data-del="${safeId}" title="Xóa tab">✕</span>` : '';
+    return `<div role="button" tabindex="0" class="rtab${active}" data-room="${safeId}"><span class="rtab-name">${safeName}</span>${ren}${del}</div>`;
   }).join('') + `<button type="button" class="rtab" data-add="new" title="Thêm phòng">+ Phòng</button><button type="button" class="rtab" data-add="dup" title="Nhân bản phòng">⧉</button>`;
 
   el.onclick = (e) => {
@@ -39,9 +48,11 @@ export function renderRoomTabs(el, store, onToast) {
         store.emit('rename');
       };
       inp.addEventListener('keydown', (ev) => {
+        ev.stopPropagation();
         if (ev.key === 'Enter') { ev.preventDefault(); finish(true); }
         else if (ev.key === 'Escape') { ev.preventDefault(); finish(false); }
       });
+      inp.addEventListener('keyup', (ev) => { ev.stopPropagation(); });
       inp.addEventListener('blur', () => finish(true));
       try { inp.focus(); inp.select(); } catch (_) {}
       return;
@@ -49,7 +60,7 @@ export function renderRoomTabs(el, store, onToast) {
     const del = e.target.closest('[data-del]');
     if (del) {
       e.stopPropagation();
-      if (store.deleteRoom(del.dataset.del)) onToast('Đã xóa phòng');
+      if (store.deleteRoom(del.dataset.del)) onToast('Đã xóa phòng (Ctrl+Z để hoàn tác)');
       return;
     }
     const add = e.target.closest('[data-add]');
@@ -60,18 +71,6 @@ export function renderRoomTabs(el, store, onToast) {
     const tab = e.target.closest('[data-room]');
     if (tab) store.switchRoom(tab.dataset.room);
   };
-}
-
-export function renderDock(el, onPick) {
-  el.innerHTML = MODULE_CATALOG.map((item) => `
-    <button type="button" class="dock-item" data-type="${item.type}" title="${item.label}">
-      <svg viewBox="0 0 46 28" width="38" height="22">${item.svg}</svg>
-      <span>${item.short}</span>
-    </button>`).join('');
-  el.addEventListener('click', (e) => {
-    const btn = e.target.closest('.dock-item');
-    if (btn) onPick(btn.dataset.type);
-  });
 }
 
 let toastTimer = null;

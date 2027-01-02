@@ -95,22 +95,28 @@ export function buildCadDimensions(topology, w2s, camScale = 0.1, opts = {}) {
       let e1x = p1.x + outNx * T.ext_overshoot_px, e1y = p1.y + outNy * T.ext_overshoot_px;
       let e2x = p2.x + outNx * T.ext_overshoot_px, e2y = p2.y + outNy * T.ext_overshoot_px;
       if (hasBbox) {
-        if (outNy < -0.9) {
+        if (outNy < -0.9 && Math.abs(Math.min(s1y, s2y) - minSy) <= 4) {
           const gy = minSy - dOff;
           p1 = { x: s1x, y: gy }; p2 = { x: s2x, y: gy };
           e1x = s1x; e1y = gy - T.ext_overshoot_px; e2x = s2x; e2y = gy - T.ext_overshoot_px;
-        } else if (outNy > 0.9) {
+        } else if (outNy > 0.9 && Math.abs(Math.max(s1y, s2y) - maxSy) <= 4) {
           const gy = maxSy + dOff;
           p1 = { x: s1x, y: gy }; p2 = { x: s2x, y: gy };
           e1x = s1x; e1y = gy + T.ext_overshoot_px; e2x = s2x; e2y = gy + T.ext_overshoot_px;
-        } else if (outNx < -0.9) {
+        } else if (outNx < -0.9 && Math.abs(Math.min(s1x, s2x) - minSx) <= 4) {
           const gx = minSx - dOff;
           p1 = { x: gx, y: s1y }; p2 = { x: gx, y: s2y };
           e1x = gx - T.ext_overshoot_px; e1y = s1y; e2x = gx - T.ext_overshoot_px; e2y = s2y;
-        } else if (outNx > 0.9) {
+        } else if (outNx > 0.9 && Math.abs(Math.max(s1x, s2x) - maxSx) <= 4) {
           const gx = maxSx + dOff;
           p1 = { x: gx, y: s1y }; p2 = { x: gx, y: s2y };
           e1x = gx + T.ext_overshoot_px; e1y = s1y; e2x = gx + T.ext_overshoot_px; e2y = s2y;
+        } else if (Math.abs(outNx) > 0.9 || Math.abs(outNy) > 0.9) {
+          const localOff = basePx + Math.min(tierOffsetPx, 24);
+          p1 = { x: s1x + outNx * localOff, y: s1y + outNy * localOff };
+          p2 = { x: s2x + outNx * localOff, y: s2y + outNy * localOff };
+          e1x = p1.x + outNx * T.ext_overshoot_px; e1y = p1.y + outNy * T.ext_overshoot_px;
+          e2x = p2.x + outNx * T.ext_overshoot_px; e2y = p2.y + outNy * T.ext_overshoot_px;
         }
       }
       extLines.push(

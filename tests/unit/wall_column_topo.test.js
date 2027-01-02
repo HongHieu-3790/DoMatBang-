@@ -50,3 +50,35 @@ test('midwall column splits wall into 3 continuous segments R1 + R2 + R3 === L_t
   assert.equal(sum, chainA.total_mm);
   assert.equal(chainA.segments[1].kind, 'col_mid');
 });
+
+test('asymmetric midwall column supports independent r2_mm and r3_mm trapezoid edges', () => {
+  const shell = CANONICAL_SHELLS_10.find((s) => s.id === 'SH_01');
+  const sides = sidesFromPolygon(shell.poly_mm);
+  const nodes = { A: ['col'], B: [null], C: [null], D: [null] };
+  const room = compileMatrixToRoom({ shell, sides, nodes, anchorWall: 'A' });
+  const col = room.wall_sides[0].modules.find((m) => m.type === 'col_single');
+  assert.ok(col);
+  // Default symmetric
+  assert.equal(col.r3_mm, col.r2_mm);
+  // Asymmetric real-world measurement
+  col.r2_mm = 200;
+  col.r3_mm = 320;
+  const topo = buildWallRenderTopology(room.wall_sides, room.columns_free, 110);
+  const cb = topo.columnBlocks.find((b) => b.id === col.id);
+  assert.ok(cb);
+  assert.equal(cb.r2_mm, 200);
+  assert.equal(cb.r3_mm, 320);
+  const n = cb.inward_normal;
+  const baseT = 110;
+  const depthStart = Math.hypot(cb.points[3][0] - cb.points[0][0], cb.points[3][1] - cb.points[0][1]) - baseT;
+  const depthEnd = Math.hypot(cb.points[2][0] - cb.points[1][0], cb.points[2][1] - cb.points[1][1]) - baseT;
+  assert.ok(Math.abs(depthStart - 200) < 0.5, `Expected r2 depth 200, got ${depthStart}`);
+  assert.ok(Math.abs(depthEnd - 320) < 0.5, `Expected r3 depth 320, got ${depthEnd}`);
+  assert.ok(n && cb.dir);
+
+  // Backward compatibility when r3_mm is omitted (v1.0/v1.1 JSON)
+  delete col.r3_mm;
+  const topoLegacy = buildWallRenderTopology(room.wall_sides, room.columns_free, 110);
+  const cbLegacy = topoLegacy.columnBlocks.find((b) => b.id === col.id);
+  assert.equal(cbLegacy.r3_mm, 200);
+});

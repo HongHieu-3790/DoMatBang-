@@ -46,6 +46,7 @@ export class InlineMepBar {
     this.spec = spec;
     this.field = field;
     this.isOpen = true;
+    this._undoPushed = false;
 
     const rt = field.refToggle;
     const isHoriz = rt?.axis === 'horiz';
@@ -75,16 +76,19 @@ export class InlineMepBar {
     this.inp.min = String(field.min ?? 0);
     this.inp.max = String(field.max ?? 30000);
     this.inp.classList.remove('has-err');
+    this.el.style.visibility = 'hidden';
     this.el.hidden = false;
 
     const hostW = this.host.clientWidth || 800;
     const hostH = this.host.clientHeight || 500;
     const estW = showIcons ? (isHoriz ? 114 : (this.delKind ? 82 : 48)) : 88;
-    const estH = 44;
-    const left = Math.max(8, Math.min(hostW - estW - 8, box.cx - estW / 2));
-    const top = Math.max(8, Math.min(hostH - estH - 8, box.cy - estH / 2));
+    const barW = this.el.offsetWidth || estW;
+    const barH = this.el.offsetHeight || 44;
+    const left = Math.max(8, Math.min(hostW - barW - 8, box.cx - barW / 2));
+    const top = Math.max(8, Math.min(hostH - barH - 8, box.cy - barH / 2));
     this.el.style.left = `${Math.round(left)}px`;
     this.el.style.top = `${Math.round(top)}px`;
+    this.el.style.visibility = '';
 
     this.onHighlight?.({ key: field.highlightKey || null, is_invalid: false });
     if (showNum) {
@@ -163,7 +167,9 @@ export class InlineMepBar {
       if (valid) {
         const rounded = Math.round(v);
         this.field.value = rounded;
-        this.onPatch?.(this.spec, { [this.field.key]: rounded }, { skipUndo: true });
+        const skipUndo = this._undoPushed;
+        this._undoPushed = true;
+        this.onPatch?.(this.spec, { [this.field.key]: rounded }, { skipUndo });
       }
     });
     this.inp.addEventListener('keydown', (e) => {

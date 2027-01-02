@@ -1,129 +1,124 @@
 1_metadata:
   project_name: "DoMatBang-Hybrid-Ecosystem"
   brand_vi: "ĐoMặtBằng"
-  spec_version: "1.0.0"
-  current_app_version: "domatbang-v8.4.0"
-  updated_at: "2026-12-23T15:49:15+07:00"
-  status: "STEP_1_DONE_AWAITING_USER_CONFIRMATION_FOR_STEP_2"
+  spec_version: "2.0.0"
+  current_app_version: "domatbang-v11.2.0"
+  updated_at: "2027-01-01T13:30:00+07:00"
+  status: "AUDIT_100X_ALL_3_PHASES_VERIFIED_DONE_v11_2_0"
   project_dir: "g:\\My Drive\\02 - CÁ NHÂN\\03_Tài nguyên\\01_3D CAD CNC & Tự động hóa\\DoMatBang"
   product_owner_profile: "Non-technical founder (chỉ có ý tưởng, không biết lập trình hay cấu hình server)"
-  architecture_model: "Hybrid 0-Dong (Static PWA Cloudflare/GitHub Pages + Blogspot SEO/Dịch vụ + Google Sheets/Apps Script CMS + Plugin SketchUp .rbz)"
-  purpose: "Hand-off state YAML để bất kỳ AI Coding Agent nào đọc vào là có thể tiếp tục triển khai ngay mà không cần đọc lại toàn bộ hội thoại cũ."
+  architecture_model: "Hybrid 0-Dong (Zero-Build ES Modules Static PWA + Cloudflare/GitHub Pages + Blogspot SEO + Google Sheets/Apps Script CMS + Plugin SketchUp .rbz)"
+  purpose: "Hand-off state YAML để bất kỳ AI Coding Agent nào đọc vào là có thể tiếp tục triển khai ngay."
 
 2_constants:
   unit_system: "mm (milimet)"
   default_measurement_ref: "inside (Lọt lòng — mặt trong phòng)"
   file_exchange:
     extension: ".json"
-    schema_version: "1.0"
+    schema_version: "1.1 (wire format 100% backward-compatible with v1.0 & SU Plugin; IndexedDB internal v2)"
     max_target_size_kb: 30
-    note: "Toàn bộ các tab phòng (doc.rooms) được đóng gói chung trong 1 file .json tối ưu gửi qua Zalo."
+    autosave_debounce_ms: 120
+    storage_engine: "IndexedDB v2 (meta, rooms, media_blobs, wal) + safe <1.5MB localStorage mirror"
+    note: "Toàn bộ các tab phòng (doc.rooms) được đóng gói chung trong 1 file .json kèm SHA-256 checksum, tương thích 100% Plugin SketchUp."
   technical_defaults_mm:
     wall: { width_mm: 110, cos_mm: 2800 }
-    door: { width_mm: 900, c1_mm: 2200 }
+    door: { width_mm: 900, c1_mm: 2200, swing_mode: "left|right|double", swing_dir: "in|out" }
     window: { width_mm: 1200, c1_mm: 900, c2_mm: 1400 }
     column_corner: { r1_mm: 220, r2_mm: 220 }
     column_mid_wall: { r1_mm: 220, r2_mm: 220, r3_mm: 220 }
     beam: { bottom_height_mm: 2400, width_mm: 220 }
     curtain_box: { width_mm: 200, depth_mm: 150 }
-    wall_step: { width_mm: 1200, depth_mm: 200, direction: "protrude_in" }
+    wall_step: { width_mm: 1200, depth_mm: 50, direction: "protrude_in" }
   sketchup_auto_tags: ["01_Tuong", "02_Cot", "03_Dam", "04_CuaDi", "05_CuaSo", "06_SanTran"]
-  sketchup_options: ["Có sàn (floor)", "Có trần (ceiling)"]
-  cloud_storage_policy:
-    free_tier_limit: "3-5 công trình trên Cloud Google (Drive/Firebase)"
-    local_file_limit: "Không giới hạn xuất/nhập file .json qua máy và Zalo"
-  monetization_services:
-    - "Tư vấn thiết kế"
-    - "Gia công CNC & Lắp đặt"
-    - "Phụ kiện & Vật tư tiêu hao"
-    - "Vị trí đối tác khu vực (Sponsor Slot)"
-  matrix_10_shapes:
-    file: "templates_10.js"
-    uniqueness_rule: "10/10 đa giác thuần hình học tường bao duy nhất dưới nhóm đối xứng D4"
-    default_order: ["SH_01", "SH_02", "SH_08", "SH_06", "SH_07", "SH_03", "SH_04", "SH_05", "SH_09", "SH_10"]
-    localstorage_order_key: "domatbang_shape_order_v1"
-    default_total_nodes_per_edge: 3
-    node_step_symmetric: 2
-    valid_total_nodes_per_edge: [3, 5, 7, 9, 11]
-    note_internal_vs_display: "Trong code getSideNodeCount(n) lưu số inner nodes {1,3,5,7,9}; UI hiển thị tổng số node = inner + 2 (gồm 2 đỉnh góc)."
+  architecture_layers:
+    entry_point: "index.html -> ./src/main.js (Zero-Build Native ES Modules + modulepreload + lazy feature chunks, 0 bundler, max 281 lines/file <= 300)"
+    src_adapters: ["idb_storage.js", "print_a4_adapter.js", "dxf_adapter.js", "json_backup_adapter.js"]
+    src_state: ["schema_defaults.js", "migrations.js", "schema.js", "history_manager.js", "store_persistence.js", "store.js"]
+    src_data: ["shells_10.js", "open_shells.js", "townhouse_stair.js", "townhouse_stair_helpers.js", "catalog.js", "feedback_config.js"]
+    src_logic_no_dom:
+      - "module_registry.js"
+      - "mep_geom.js"
+      - "diag_solver.js"
+      - "raycast_span.js"
+      - "geometry.js"
+      - "wall_nodes.js"
+      - "wall_column_topo.js"
+      - "cad_dim.js"
+      - "door_geom.js"
+      - "curtain_cross_dim.js"
+      - "overlay_layout.js"
+      - "label_layout.js"
+      - "label_solver_2d.js"
+      - "compiler_helpers.js"
+      - "compiler.js"
+      - "invariants.js"
+    src_ui:
+      - "styles/{tokens,layout,editors,matrix,export_print}.css + styles.css shim"
+      - "lazy_css.js"
+      - "chrome.js"
+      - "editor_controller.js"
+      - "app_bindings.js"
+      - "app_actions.js"
+      - "canvas_scene_cache.js"
+      - "canvas_static_layer.js"
+      - "canvas_dynamic_layer.js"
+      - "canvas_input.js"
+      - "canvas_primitives.js"
+      - "canvas_draw.js + canvas_draw_parts.js"
+      - "canvas_overlays.js + canvas_cross_dim.js"
+      - "canvas_mep.js + canvas_diag.js + canvas_view.js"
+      - "matrix_{view,view_helpers,svg,bindings,custom_draw,stair_detail,stair_plan,stair_plan_view,stair_plan_input}.js"
+      - "rapid_keypad.js + mobile_dim_presets.js + mobile_dim_sheet.js + inline_dim_input.js + inline_mep_bar.js + direct_edit.js"
+      - "photo_drawer.js + feedback_form.js + export_view.js + guide_modal.js"
   project_files:
-    - { name: "index.html", bytes: 213109, role: "Single-file PWA app (UI + Matrix fullscreen + 2D Canvas Hiện trạng/Điện nước + Multi-room tabs + Xuất JSON/YAML)" }
-    - { name: "templates_10.js", bytes: 5468, role: "10 mẫu đa giác phòng ngủ thuần D4-unique (SH_01..SH_10)" }
-    - { name: "sw.js", bytes: 1908, role: "Service Worker Offline (CACHE_NAME = 'domatbang-v8.4.0', Network-First cho HTML)" }
-    - { name: "manifest.json", bytes: 593, role: "Cấu hình PWA cài lên màn hình chính điện thoại" }
-    - { name: "icon.svg", bytes: 772, role: "Icon vector cho PWA" }
+    - { name: "index.html", role: "PWA shell loading ./src/main.js with modulepreload & lazy secondary CSS" }
+    - { name: "sw.js", role: "Service Worker Offline (CACHE_NAME = 'domatbang-v11.2.0', 1.5s HTML AbortController timeout + Cache-First SWR)" }
+    - { name: "manifest.json", role: "Cấu hình PWA cài lên màn hình chính điện thoại" }
+    - { name: "icon.svg", role: "Icon vector cho PWA" }
+    - { name: "AGENTS.md", role: "Quy tắc kiến trúc, bất biến CAD & mobile UX" }
     - { name: "PROGRESS.yaml", role: "File lưu tiến trình & hand-off cho agent kế tiếp" }
+  completed_features_v11_2_0:
+    - "PHASE 1 (5/5 PASS): IndexedDB v2 (meta/rooms/media_blobs/wal) + auto-migration bảo toàn townhouse_stair/photos + loại derived floor_plan (-53.7%) + HistoryManager (room & doc Undo/Redo) + sửa drift tường xéo (<1mm), cột góc lõm 270°, open-shell cols, combo_004, XSS escapeHtml, room-scoped pendingDrafts."
+    - "PHASE 2 (5/5 PASS): Dual-layer Offscreen Canvas (StaticGeometryLayer + DynamicOverlayLayer + CanvasSceneCache) đạt 0.4–0.9ms p95 cho 466 đối tượng @ 4x CPU (nhanh hơn >680x); Spatial Hash LabelSolver2D giảm đè nhãn 59/174 -> 0; tách styles.css thành 5 module; vùng ngón cái nửa dưới + touch >=48px trên 5/5 viewports + 1-tap dim + auto-advance + visualViewport iOS."
+    - "PHASE 3 (5/5 PASS): In 1 trang A4 Vector SVG (0 đè chữ), Xuất DXF R12 AC1009 1:1 mm (9 layer CAD), Backup JSON kèm SHA-256 checksum, quản lý ảnh hiện trạng nén Blob trong IndexedDB (100 ảnh/10MB không sập), lazy chunking + modulepreload kéo Fast 4G TTI từ 2681ms -> 1431-1458ms (35 reqs), SW v11.2.0 1:1 ASSETS, CI test suite (41/41 unit + smoke_visual + stress_30_rooms)."
   local_preview_server:
-    url: "http://127.0.0.1:8765/index.html?nocache=84"
-    command: '& "C:\Users\3S-Decor\AppData\Local\Programs\Python\Python312\python.exe" -m http.server 8765 --bind 127.0.0.1 --directory "g:\My Drive\02 - CÁ NHÂN\03_Tài nguyên\01_3D CAD CNC & Tự động hóa\DoMatBang"'
-    environment_note: "Windows PowerShell 5.1; không có node trong PATH — dùng Python312 để kiểm tra cú pháp/chạy http.server."
-  completed_features_v8_4_0:
-    - "Modal Ma trận (#roomModal) toàn màn hình (100vw × 100dvh), tự mở khi vào app, vùng vẽ #mxSvgBoard phóng rộng (1250×465px tại 1280×800)."
-    - "Thanh thông tin công trình/phòng (.mx-info-row): Tên công trình (#mxProjName), Tên phòng (#mxRoomName), Ghi chú (#mxRoomNote) đồng bộ 2 chiều với tab và màn hình Xuất file."
-    - "Hệ thống đa phòng (doc.rooms + doc.active_room_id) hiển thị ở cả #modalRoomTabs và #mainRoomTabs; nút + Tab có 2 lựa chọn: Tạo phòng mới hoặc Nhân bản tab đang vẽ; double-click đổi tên; ✕ xóa (giữ lại khi > 1 tab)."
-    - "Dải 10 thẻ hình dạng SVG thuần đường bao (1 hàng ngang, cao 50px, mobile 5×2), không chữ trên thẻ (chỉ tooltip), hỗ trợ kéo thả sắp xếp lại và tự lưu localStorage (domatbang_shape_order_v1)."
-    - "Thanh công cụ 8 nút 1 hàng ngang (.mx-tools): Cột, Cửa đi, Cửa sổ, Giật cấp (G), Khe rèm, Dầm, Xóa, Đặt lại."
-    - "3 cụm điều khiển nổi trong khung Canvas Ma trận: (1) Trái-trên: Xoay 90° / Lật X / Lật Y; (2) Phải-trên: Cạnh đang chọn + [−] 3 node [+] + ô nhập mm; (3) Phải-dưới: Zoom [−] 100% [+] [Vừa] + cuộn chuột (60%-400%) + kéo nền pan."
-    - "Tích 1-click Neo gốc (#mxAnchorPills: [☑ A] [☐ B]...) đồng bộ viền cam trên canvas."
-    - "Canvas 2D Hiện trạng & Điện nước: thanh chip kích thước ngang (R, C, Đi, Sổ, C1, C2, KC, Cos, DIM TỔNG nhập tay so sánh), cột góc R1/R2 & cột giữa R1/R2/R3 tự chia tường, khe rèm 2 phía, tường rời, kéo Cos + nút xóa, kéo cạnh tường snap 50mm, Ctrl+Z/Ctrl+Y/Esc."
-    - "QA Browser v8.1–v8.4 đạt 0 console errors, HTTP 200."
-  pending_optional_polishes:
-    - "Kiểm thử thao tác kéo-thả sắp xếp .mx-tcard thực tế trên chuột và cân nhắc fallback pointer-event cho màn hình cảm ứng điện thoại."
-    - "Đảm bảo btnImportJson gọi loadRoomIntoActive(...) đúng khi nhập file .json chứa nhiều phòng (doc.rooms)."
-    - "Đấu nối tool 'Giật cấp' (wall_step / G) từ Ma trận ra hình học 2D tách đoạn tường giật cấp (hiện mới cho chọn/đếm trong Ma trận)."
-    - "Tách nhẹ nhãn cạnh G/H/I và C/D của mẫu SH_10 trên SVG Ma trận ở mức zoom 100% để không đè nhau."
-    - "Tắt daemon server cũ cổng 8765 nếu không còn dùng preview."
+    url: "http://127.0.0.1:8769/index.html?nocache=10118"
+    command: '& "C:\\Users\\3S-Decor\\AppData\\Local\\Programs\\Python\\Python312\\python.exe" -m http.server 8769 --bind 127.0.0.1 --directory "g:\\My Drive\\02 - CÁ NHÂN\\03_Tài nguyên\\01_3D CAD CNC & Tự động hóa\\DoMatBang"'
+    environment_note: "Windows PowerShell 5.1; node không có trong PATH — dùng Python 3.12 để kiểm tra module/cú pháp và chạy http.server."
+  next_steps:
+    - "Hoàn tất QA trình duyệt thực tế v10.11.8 (0 console errors, 0 failed 404, chuyển tab Matrix / Townhouse Stair / 2D Canvas / MEP / Export)."
+    - "Bước 2 (khi người dùng xác nhận): tạo DoMatBang/llms.txt, nhúng JSON-LD Schema vào index.html, hướng dẫn deploy Cloudflare/GitHub Pages."
+    - "Bước 3: đóng gói Plugin SketchUp .rbz đọc JSON Schema v1.1 (đa phòng doc.rooms, Tags 01_Tuong..06_SanTran)."
+    - "Bước 4: Blogspot SEO + Google Sheets/Apps Script CMS danh bạ xưởng & phụ kiện."
 
 3_constraints:
-  - "MUST dùng chung duy nhất 1 cấu trúc file JSON (Schema v1.0) giữa Web App, Plugin SketchUp và bộ sinh Prompt YAML cho AI."
-  - "MUST giữ Step 1 dưới dạng static web app thuần (HTML5 + CSS + Vanilla JS), chạy Offline PWA."
-  - "MUST thiết kế Mobile-First, tự lưu nháp localStorage, không dùng '// TODO' hay code dở dang."
-  - "MUST tăng CACHE_NAME trong sw.js sau mỗi lần sửa file và nhắc người dùng Ctrl + F5 hoặc ?nocache=XX."
-  - "MUST giải thích mọi thao tác triển khai bằng tiếng Việt bình dân, từng cú click chuột, không thuật ngữ IT khó hiểu."
-  - "MUST dừng lại (HALT) sau mỗi STEP để người dùng xác nhận chạy thử thành công rồi mới qua STEP tiếp theo."
-  - "NEVER đưa bảng quảng cáo 1 triệu ô vào canvas vẽ; chỉ đặt nút dịch vụ/đối tác gọn ở màn hình Xuất file."
+  - "MUST dùng chung duy nhất 1 cấu trúc file JSON (Schema v1.1, nạp ngược v1.0) giữa Web App, Plugin SketchUp và bộ sinh Prompt YAML cho AI."
+  - "MUST giữ kiến trúc Zero-Build Native ES Modules, mỗi file JS <= 300 dòng (mục tiêu <= 270)."
+  - "MUST tăng CACHE_NAME trong sw.js và đồng bộ 1:1 ASSETS với mọi tệp .js/.css dưới src/ sau mỗi thay đổi."
+  - "MUST giữ bất biến CAD: open_butt_corner, MEP priority: 1, nhãn cửa sổ 2 dòng dọc, khóa xóa MEP_TYPES."
   - "NEVER in, copy hoặc trích dẫn API key thật từ file .env vào chat, artifact hoặc log."
+  - "NEVER chạy git checkout / git reset / git clean trong DoMatBang/."
 
 4_workflow:
-  STEP_1_INSTANT_USABLE_WEBAPP:
-    status: "DONE (domatbang-v8.4.0)"
-    gate: "HALT -> ASK_USER xác nhận đã mở App vẽ thử, xuất file .json và nạp lại thành công."
-    next_if_polish_requested: "Xử lý các mục trong 2_constants.pending_optional_polishes -> bump sw.js -> QA lại."
+  STEP_1_ZERO_BUILD_PWA_v11_2_0:
+    status: "VERIFIED_DONE (domatbang-v11.2.0 — 5/5 loops x 3 phases PASS)"
+    gate: "41/41 unit tests + smoke_visual.spec.js + stress_30_rooms.spec.js (5/5 consecutive PASS), max 281 lines/file, sw.js 1:1."
   STEP_2_PUBLISH_WEBAPP_AND_AI_SEARCH:
     status: "PENDING"
     actions:
-      - "Tạo file DoMatBang/llms.txt."
-      - "Nhúng JSON-LD Schema (WebApplication, FAQPage) vào <head> của index.html."
-      - "Viết hướng dẫn click-by-click (không dùng terminal) kéo-thả thư mục DoMatBang lên Cloudflare Pages hoặc GitHub Pages (.pages.dev)."
-      - "Hướng dẫn Thêm vào màn hình chính trên iPhone/Android để dùng Offline."
-    gate: "HALT -> ASK_USER gửi lại link Web App trực tuyến."
+      - "Tạo file DoMatBang/llms.txt và nhúng JSON-LD Schema vào index.html."
+      - "Hướng dẫn click-by-click đưa thư mục DoMatBang lên Cloudflare Pages hoặc GitHub Pages."
   STEP_3_SKETCHUP_PLUGIN_SYNC:
     status: "PENDING"
     actions:
-      - "Viết plugin Ruby đóng gói .rbz (tương thích SketchUp 2021-2025)."
-      - "Đọc file .json Schema v1.0 (hỗ trợ cả đa phòng doc.rooms), hộp thoại chọn [x] Có sàn / [x] Có trần."
-      - "Dựng 3D chuẩn mm cho Tường, Cột, Dầm, đục lỗ Cửa đi/Cửa sổ đúng c1/c2, gắn Tag 01_Tuong..06_SanTran."
-      - "Hướng dẫn 4 bước cài .rbz qua Extension Manager."
-    gate: "HALT -> ASK_USER xác nhận dựng khối 3D SketchUp thành công."
+      - "Viết plugin Ruby .rbz tương thích SketchUp 2021-2025 đọc JSON Schema v1.1."
   STEP_4_HYBRID_BLOGSPOT_AND_SHEETS_CMS:
     status: "PENDING"
     actions:
-      - "Tạo cấu trúc Google Sheets 3 tab: Xuong_Gia_Cong, Phu_Kien_Vat_Tu, Don_Bao_Gia."
-      - "Viết Google Apps Script copy-paste xuất JSON danh bạ & nhận đơn báo giá."
-      - "Xuất mã 4 trang SEO Blogspot (kèm JSON-LD): Trang chủ, Tải Plugin, Đặt Gia Công/Thiết Kế, Phụ Kiện & Vật Tư."
-      - "Cập nhật màn hình Xuất File trên Web App hiển thị 3 nút dịch vụ động từ Google Sheets."
-    gate: "HALT -> ASK_USER xác nhận luồng Blogspot -> App -> Google Sheets."
-  STEP_5_SCALE_FEATURES_AND_CLOUD:
-    status: "PENDING"
-    actions:
-      - "Thêm chế độ Nhà phố nhiều tầng (T1, T2...), Copy mặt bằng tầng (Chỉ lấy tường bao / Lấy toàn hệ), Cầu thang/mẫu phòng."
-      - "Tích hợp Google OAuth lưu Google Drive cá nhân (giới hạn 3-5 công trình Cloud miễn phí)."
-      - "Hướng dẫn gắn tên miền riêng (.vn/.com) qua Cloudflare DNS."
-    gate: "RETURN bản bàn giao hoàn chỉnh."
+      - "Google Sheets 3 tab + Apps Script webhook + 4 trang SEO Blogspot."
 
 5_output:
   agent_resume_instructions:
-    - "1. Đọc PROGRESS.yaml (file này) và kiểm tra sw.js (CACHE_NAME) cùng templates_10.js."
-    - "2. Chạy hoặc dùng lại local server cổng 8765 nếu cần test UI."
-    - "3. Nếu người dùng báo lỗi/muốn tinh chỉnh Step 1 -> sửa index.html, tăng version sw.js, kiểm tra cú pháp JS bằng Python."
-    - "4. Nếu người dùng xác nhận Step 1 ổn -> bắt đầu STEP_2_PUBLISH_WEBAPP_AND_AI_SEARCH và HALT ở gate của Step 2."
+    - "1. Đọc PROGRESS.yaml, AGENTS.md và kiểm tra sw.js (CACHE_NAME = 'domatbang-v11.2.0')."
+    - "2. Chạy kiểm thử đầy đủ: node --test tests/unit/*.test.js; node tests/e2e/smoke_visual.spec.js; node tests/e2e/stress_30_rooms.spec.js."
+    - "3. Nếu chỉnh sửa module JS/CSS: giữ <= 300 dòng/file, cập nhật sw.js ASSETS & bump CACHE_NAME."

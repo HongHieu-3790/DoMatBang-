@@ -4,30 +4,16 @@ import { buildInteractiveNodes, calcEffectiveThickness, computeCornerColumnCente
 import { buildWallRenderTopology } from './wall_column_topo.js';
 import { computeCurtainCrossDims } from './curtain_cross_dim.js';
 import { compileSideModules, computeCurtainClearances, formatYaml3D } from './compiler_helpers.js';
+import { getModuleSpanMm } from './module_registry.js';
 
-/** @param {any} m */
 export function modRealLen(m) {
-  switch (m.type) {
-    case 'wall':
-    case 'door':
-    case 'window':
-    case 'wall_step': return Number(m.width_mm) || 0;
-    case 'col_single': return Number(m.r1_mm) || 0;
-    case 'col_pair': return (Number(m.r1_mm) || 0) + (Number(m.gap_mm) || 0) + (Number(m.r2_mm) || 0);
-    case 'combo_004': return (Number(m.r1_mm) || 0) + (Number(m.win_w_mm) || 0) + (Number(m.r2_mm) || 0) + (Number(m.door_w_mm) || 0) + (Number(m.r3_mm) || 0);
-    case 'combo_005': return (Number(m.r1_mm) || 0) + (Number(m.win_w_mm) || 0) + (Number(m.door_w_mm) || 0) + (Number(m.r3_mm) || 0);
-    case 'combo_006':
-    case 'combo_007': return (Number(m.r1_mm) || 0) + (Number(m.door_w_mm) || 0) + (Number(m.r2_mm) || 0);
-    default: return 0;
-  }
+  return getModuleSpanMm(m);
 }
 
-/** @param {any} side */
 export function sideRealLen(side) {
-  return (side?.modules || []).reduce((acc, m) => acc + modRealLen(m), 0);
+  return (side?.modules || []).reduce((acc, m) => acc + getModuleSpanMm(m), 0);
 }
 
-/** @param {any} room */
 export function compileRoom(room) {
   const fp = emptyFloorPlan();
   fp.active_floor = room.floor_plan?.active_floor || 'T1';
@@ -61,7 +47,7 @@ export function compileRoom(room) {
 
     let cursor = 0;
     for (const m of s.modules) {
-      const mlen = modRealLen(m);
+      const mlen = getModuleSpanMm(m);
       const ox = sx + v.x * cursor;
       const oy = sy + v.y * cursor;
 
@@ -78,7 +64,7 @@ export function compileRoom(room) {
           cos_mm: Number(m.cos_mm) || s.cos_mm, x: Math.round(ox), y: Math.round(oy)
         });
       } else if (m.type === 'col_single') {
-        fp.columns.push({ id: m.id, side: s.name, offset_mm: cursor, r1_mm: m.r1_mm, r2_mm: m.r2_mm, cos_mm: m.cos_mm, x: Math.round(ox), y: Math.round(oy) });
+        fp.columns.push({ id: m.id, side: s.name, offset_mm: cursor, r1_mm: m.r1_mm, r2_mm: m.r2_mm, r3_mm: m.r3_mm ?? m.r2_mm, cos_mm: m.cos_mm, x: Math.round(ox), y: Math.round(oy) });
       } else if (m.type === 'col_pair') {
         fp.columns.push({ id: m.id + 'a', side: s.name, offset_mm: cursor, r1_mm: m.r1_mm, r2_mm: m.r1_mm, cos_mm: m.cos_mm, x: Math.round(ox), y: Math.round(oy) });
         const o2 = cursor + (m.r1_mm || 0) + (m.gap_mm || 0);
@@ -118,17 +104,21 @@ export function compileRoom(room) {
   fp.curtain_clearances = computeCurtainClearances(room.wall_sides, sideRealLen);
   fp.corner_diags = Array.isArray(room.corner_diags) ? room.corner_diags.slice() : [];
 
-  if (!room.is_open && room.wall_sides.length >= 3) {
-    const topo = buildWallRenderTopology(room.wall_sides, room.columns_free);
-    fp.curtain_cross_dims = computeCurtainCrossDims(room, topo);
-  }
+  const topo = buildWallRenderTopology(room.wall_sides, room.columns_free, undefined, Boolean(room.is_open));
+  const crossDims = (!room.is_open && room.wall_sides.length >= 3) ? computeCurtainCrossDims(room, topo) : [];
+  fp.curtain_cross_dims = crossDims;
   room.floor_plan = fp;
+
   const closedErrorMm = room.is_open ? 0 : Math.hypot(x, y);
   const area_m2 = room.is_open ? 0 : Math.abs(polygonSignedArea(poly)) / 1e6;
-  return { floor_plan: fp, poly, closureDx: room.is_open ? 0 : x, closureDy: room.is_open ? 0 : y, closedErrorMm, sideSegments, area_m2 };
+  const safeInteriorPt = (!room.is_open && poly.length >= 3) ? findSafeInteriorPoint(poly) : [0, 0];
+  return {
+    floor_plan: fp, poly, topo, crossDims, safeInteriorPt,
+    closureDx: room.is_open ? 0 : x, closureDy: room.is_open ? 0 : y,
+    closedErrorMm, sideSegments, area_m2
+  };
 }
 
-/** @param {{ shell: any, sides: any[], nodes: Record<string, Array<string|null>>, cornerCols?: Record<string, boolean>, stepDepths?: Record<string, number>, anchorWall: string, roomName?: string, roomId?: string, cosMm?: number }} opts */
 export function compileMatrixToRoom(opts) {
   const { shell, sides, nodes, cornerCols = {}, stepDepths = {}, anchorWall, roomName = 'Phòng mới', roomId = 'R' + Date.now(), cosMm = DEFAULT_COS_MM } = opts;
   const wall_sides = [];
@@ -168,14 +158,12 @@ export function compileMatrixToRoom(opts) {
   return room;
 }
 
-/** @param {any} room @param {'mid'|'corner'} kind */
 export function createSafeFreeColumn(room, kind = 'mid') {
   const res = compileRoom(room);
-  const [x, y] = findSafeInteriorPoint(res.poly);
-  return { id: 'FC' + Date.now().toString(36), kind, x, y, r1_mm: 220, r2_mm: 220, cos_mm: room.wall_sides[0]?.cos_mm || DEFAULT_COS_MM };
+  const [x, y] = res.safeInteriorPt || findSafeInteriorPoint(res.poly);
+  return { id: 'FC' + Date.now().toString(36) + Math.floor(Math.random() * 99), kind, x, y, r1_mm: 220, r2_mm: 220, cos_mm: room.wall_sides[0]?.cos_mm || DEFAULT_COS_MM };
 }
 
-/** @param {any} doc @param {any} room @param {{ camera?: string, style?: string }} opts */
 export function buildYaml3D(doc, room, opts = {}) {
   return formatYaml3D(doc, room, compileRoom(room), sideRealLen, opts);
 }

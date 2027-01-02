@@ -1,0 +1,80 @@
+/* Matrix Modal, Custom Draw & Townhouse Stair Sheet */
+.modal { position: fixed; inset: 0; background: var(--bg-dark); z-index: 100; display: none; }
+.modal.open { display: block; }
+.mx-shell { display: flex; flex-direction: column; width: 100%; height: 100dvh; }
+.mx-top {
+  min-height: 52px; padding: 4px 10px; display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface); border-bottom: 1px solid var(--border); gap: 8px;
+}
+.mx-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mx-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(20,184,166,.18); color: #5eead4; font-family: var(--mono); }
+.mx-mode-tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--bg-dark); border: 1px solid var(--border); }
+.mx-mtab { min-height: 36px; border: none; background: transparent; color: var(--text-muted); padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.mx-mtab.active { background: var(--accent); color: #042f2e; }
+
+.mx-custom-wrap[hidden], .mx-stair-wrap[hidden], .mx-gallery[hidden], .mx-stage[hidden], .mx-toolbar[hidden], .mx-foot[hidden] { display: none; }
+.mx-custom-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #09101d; }
+.mx-stair-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #070d19; overflow: hidden; }
+.mx-stair-stage {
+  position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; cursor: grab;
+  background-color: #070d19;
+  background-image: radial-gradient(rgba(148,163,184,0.16) 1px, transparent 1px), radial-gradient(rgba(56,189,248,0.08) 1px, transparent 1px);
+  background-size: 24px 24px, 120px 120px; user-select: none; -webkit-user-select: none;
+}
+.mx-stair-stage.panning { cursor: grabbing; }
+.mx-stair-sheet-svg { width: 100%; height: 100%; display: block; touch-action: none; }
+.mx-stair-hud-top { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; pointer-events: none; z-index: 4; }
+.mx-stair-hud-top > * { pointer-events: auto; }
+.mx-stair-xf-group { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 10px; background: rgba(15,23,42,0.92); border: 1px solid var(--border); }
+.mx-stair-xf-group .mx-xf-btn, .mx-stair-xf-group button { min-width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-elevated); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
+.mx-stair-xf-group button.active { border-color: var(--accent); color: #5eead4; background: rgba(20,184,166,.18); }
+.mx-stair-badge { font-size: 11px; font-family: var(--mono); font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(15,23,42,0.92); color: #6ee7b7; border: 1px solid rgba(52,211,153,.4); }
+.mx-stair-cam-bar { position: absolute; left: 8px; bottom: 8px; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: calc(100% - 190px); padding: 4px; border-radius: 10px; background: rgba(15,23,42,0.92); border: 1px solid var(--border); }
+.mx-stair-cam-bar button { min-height: 40px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-elevated); color: #e2e8f0; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.mx-stair-cam-bar button.active { border-color: var(--accent); background: rgba(20,184,166,.22); color: #99f6e4; }
+.mx-stair-zoom-bar { position: absolute; right: 8px; bottom: 8px; z-index: 4; display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 10px; background: rgba(15,23,42,0.92); border: 1px solid var(--border); }
+.mx-stair-zoom-bar button { min-width: 40px; min-height: 40px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-elevated); color: #ffffff; font-size: 14px; font-weight: 800; }
+.mx-stair-note-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--surface); border-top: 1px solid var(--border); flex-shrink: 0; }
+.mx-stair-note-bar input { flex: 1; min-width: 0; height: 42px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-dark); color: #ffffff; font-size: 16px; }
+
+.mx-custom-hint { padding: 6px 10px; font-size: 12px; color: #e2e8f0; background: #0d1526; border-bottom: 1px solid var(--border); text-align: center; }
+.mx-custom-stage { flex: 1; min-height: 0; position: relative; touch-action: none; }
+.mx-custom-svg { width: 100%; height: 100%; display: block; cursor: crosshair; }
+.mx-custom-tools, .mx-toolbar { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 8px; background: var(--surface); border-top: 1px solid var(--border); overflow-x: auto; flex-shrink: 0; }
+.mx-custom-bar { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 8px 10px; background: #0d1526; border-top: 1px solid var(--border); }
+
+.mx-gallery { display: grid; grid-template-columns: repeat(9, minmax(50px, 1fr)); gap: 6px; padding: 6px 10px; background: #0d1526; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.mx-tcard { aspect-ratio: 1 / 1; min-height: 48px; max-height: 54px; padding: 4px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-elevated); color: #cbd5e1; display: flex; align-items: center; justify-content: center; }
+.mx-tcard.active { border-color: var(--accent); color: #5eead4; background: rgba(20,184,166,.16); }
+
+.mx-tool { width: 48px; height: 48px; padding: 0; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-elevated); display: inline-flex; align-items: center; justify-content: center; color: #f8fafc; flex-shrink: 0; }
+.mx-tool svg { width: 22px; height: 22px; display: block; }
+.mx-tool.active { border-color: var(--accent); background: rgba(20,184,166,.22); color: #5eead4; }
+.mx-tool[data-tool="erase"].active { border-color: var(--danger); background: rgba(239,68,68,.22); color: #fca5a5; }
+
+.mx-stage { flex: 1; min-height: 0; position: relative; background: #0b1220; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mx-svg { width: 100%; height: 100%; display: block; touch-action: none; }
+.mx-edge-hit, .mx-node-g, .mx-wall-pill { cursor: pointer; }
+.mx-node-g .mx-node-vis { transition: transform .12s ease, stroke .12s ease; transform-box: fill-box; transform-origin: center; }
+.mx-node-g:hover .mx-node-vis { transform: scale(1.16); stroke: var(--anchor); }
+.mx-step-wrap { display: inline-flex; align-items: center; gap: 4px; padding-left: 6px; border-left: 1px solid var(--border); }
+.mx-step-wrap[hidden] { display: none; }
+.mx-step-inp { width: 68px; height: 38px; border-radius: 6px; border: 1px solid var(--accent); background: var(--bg-dark); text-align: center; font-family: var(--mono); font-size: 16px; }
+.mx-float { position: absolute; display: flex; align-items: center; gap: 4px; background: rgba(17,24,39,.92); border: 1px solid var(--border); border-radius: 10px; padding: 4px; }
+.mx-tl { top: 8px; left: 8px; }
+.mx-tr { top: 8px; right: 8px; }
+.mx-br { bottom: 8px; right: 8px; }
+.mx-float button { min-width: 38px; height: 38px; border: none; border-radius: 8px; background: var(--surface-elevated); font-size: 14px; font-weight: 700; color: #ffffff; }
+.mx-float .mx-xf-btn { width: 42px; height: 42px; padding: 2px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); }
+.mx-insp-name { font-weight: 800; color: #5eead4; padding: 0 4px; }
+.mx-insp-nodes { font-size: 12px; font-family: var(--mono); min-width: 28px; text-align: center; }
+.mx-insp-len { width: 82px; height: 38px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-dark); text-align: center; font-family: var(--mono); font-size: 16px; }
+
+.mx-foot { min-height: 58px; padding: 6px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface); border-top: 1px solid var(--border); }
+.mx-anchors { display: flex; gap: 6px; overflow-x: auto; }
+.mx-anc { min-height: 40px; min-width: 40px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-elevated); font-size: 12px; font-weight: 700; }
+.mx-anc.active { border-color: var(--anchor); color: #fde68a; }
+
+@media (max-width: 680px) {
+  .mx-gallery { grid-template-columns: repeat(5, 1fr); }
+}
